@@ -177,10 +177,10 @@ window.Drill=(()=>{
   }
   // Markus corrects in his own words: "Hör kurz: …", "Sprich mir nach: …", "Noch einmal, langsam: Ge-tränk. Getränk."
   function modelIn(line){
-    const text=line.replace(/\[[^\]]*\]/g,' '),labels=[...text.matchAll(/(?:hör(?: mal)?(?: kurz| zu)?|sag(?: (?:es|das|den satz|bitte|jetzt|mal))*(?: noch ?(?:ein)?mal)?|sprich(?: mir)?(?: bitte)? nach|noch ?(?:ein)?mal,? (?:bitte )?langsam|langsam|es heißt|richtig heißt es|sag(?:en|t)(?: wir| man)?(?: meistens| oft| auch| besser| so)*|wiederhole?(?: bitte)?)\s*:\s*/giu)];
+    const text=line.replace(/\[[^\]]*\]/g,' '),labels=[...text.matchAll(/(?:hör(?: mal)?(?: kurz| zu)?|sag(?: (?:es|das|den satz|bitte|jetzt|mal))*(?: noch ?(?:ein)?mal)?|sprich(?: mir)?(?: bitte)? nach|noch ?(?:ein)?mal,? (?:bitte )?langsam|langsam|es heißt|richtig heißt es|ganzen? satz(?: noch ?(?:ein)?mal)?|sag(?:en|t)(?: wir| man)?(?: meistens| oft| auch| besser| so)*|wiederhole?(?: bitte)?)\s*:\s*/giu)];
     if(!labels.length)return '';
     const last=labels.at(-1),rest=text.slice(last.index+last[0].length).replace(/[„“”"»«]/g,'').split(/(?<=[.!?…])\s+/).map(p=>p.trim()).filter(Boolean);
-    const stop=rest.findIndex((p,i)=>i>0&&/^(?:sag|sprich|versuch|probier|wiederhol|kannst|noch ?(?:ein)?mal|jetzt du|neue situation)\b/i.test(p));
+    const stop=rest.findIndex((p,i)=>i>0&&/^(?:und |gut,? )?(?:sag|sprich|versuch|probier|wiederhol|kannst|noch ?(?:ein)?mal|jetzt|neue situation)\b/i.test(p));
     const parts=stop<0?rest:rest.slice(0,stop);
     // A word split into syllables is followed by the whole word.
     const whole=parts.filter(p=>!/\p{L}-\p{Ll}/u.test(p)),chosen=(whole.length?whole:parts)[parts.length>1&&whole.length<parts.length?whole.length-1:0]||'';
@@ -200,7 +200,10 @@ window.Drill=(()=>{
   const plain=w=>digits[w]||w.replace(/ss/g,'ß');
   // Which words of the model came back as something else.
   function gaps(model,said){
-    const want=(model.match(/[\p{L}\d]+/gu)||[]),got=clean(said).split(' ').filter(Boolean),free=got.map(plain),result=[];
+    const want=(model.match(/[\p{L}\d]+/gu)||[]),targets=new Set(want.map(clean));
+    // "Ter-mins" is the learner copying syllables, "Wago-Klemmen" is a spelling.
+    const got=said.split(/\s+/).flatMap(t=>targets.has(clean(t.replace(/-/g,'')))?[clean(t.replace(/-/g,''))]:clean(t).split(' ')).filter(Boolean);
+    const free=got.map(plain),result=[];
     for(const word of want){
       const w=plain(clean(word)),at=free.indexOf(w);
       if(at>=0){free[at]='';continue;}

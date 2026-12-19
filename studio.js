@@ -11,6 +11,9 @@
     }catch{return id||'';}
   }
   const remote=document.querySelector('meta[name=agent]').content||(home?'':linkedAgent());
+  if(remote&&!home&&location.hash.includes('agent=')){
+    try {if(localStorage.getItem('graz.studio.agent')===remote)history.replaceState(null,'',location.pathname+location.search);}catch{}
+  }
   const local=!remote&&home,locked=!remote&&!home;
   if(local&&['#klic','#trening','#lekcije'].includes(location.hash)){
     location.replace('legacy.html'+location.hash);return;
@@ -20,7 +23,12 @@
   const write=(k,v)=>{try{localStorage.setItem('graz.studio.'+k,v);}catch{}};
   let road=read('road','0')==='1',cc=read('cc','1')==='1';
   let state='off',mode='listening',muted=false,hasTalked=false,last='',response='',translation='',ticket=0,wake,translator;
-  let previousNotice=-8,turn=0,opening=true;
+  let previousNotice=-8,turn=0,opening=true,waiting=false,waitTimer;
+  function awaitReply(pending){
+    clearTimeout(waitTimer);
+    waiting=pending;
+    if(pending)waitTimer=setTimeout(()=>{waiting=false;paint();},8500);
+  }
   const seen=new Set(),quick=new Map((window.MARKUS_LESSONS||[]).flatMap(l=>l.lines.map(r=>[r.de,r.sl])));
   const text=(id,value)=>{$(id).textContent=value;};
   const warn=message=>{text('message',message);$('message').hidden=!message;};
@@ -36,23 +44,28 @@
   function paint(){
     const p=profile(),on=state==='on',idle=state==='off',visible=cc&&!road;
     document.body.dataset.state=state;
-    document.body.dataset.mode=on&&!muted?mode:'quiet';
+    const phase=idle?'idle':!on?'connecting':muted?'muted':waiting?'waiting':mode;
+    document.body.dataset.mode=phase;
+    document.body.dataset.road=String(road);
+    window.FalkeOrb?.change(phase,road);
+    $('subtitle').lang=on?'de-AT':'sl';
     $('road').setAttribute('aria-pressed',String(road));$('cc').setAttribute('aria-pressed',String(visible));
     $('mute').setAttribute('aria-pressed',String(muted));
     $('mute').setAttribute('aria-label',muted?'Vklopi mikrofon':'Izklopi mikrofon');
-    $('mute').hidden=$('slow').hidden=!on||road;
+    $('mute').hidden=!on||(road&&!muted);
+    $('slow').hidden=!on||road;
     $('reset').disabled=!idle;
     $('connect').disabled=state==='closing'||locked;
     $('connect').querySelector('span').textContent=({on:'Končaj',off:hasTalked?'Nov pogovor':'Začni pogovor',connecting:'Prekliči',closing:'Zaključujem …'})[state];
-    if(on)text('status',muted?'Mikrofon je izklopljen':mode==='speaking'?'Markus govori':'Markus posluša');
+    if(on)text('status',muted?'Mikrofon je izklopljen':waiting?'Čakam na odgovor …':mode==='speaking'?'Markus govori':'Markus posluša');
     if(idle){
-      text('subtitle',hasTalked?'Naslednja vaja':road?'Prostoročni pogovor':p.focus);
+      text('subtitle','');
       text('subtext',road?'Klic nastavi in začni, ko je avto parkiran.':p.next);
     }else{
-      text('subtitle',on&&visible?last:'');
-      text('subtext',on&&visible?translation:on&&road?'Za konec reci »Stopp«.':'');
+      text('subtitle',on&&visible?(waiting?response:last):'');
+      text('subtext',on&&visible&&!waiting?translation:on&&road?'Za konec reci »Stopp«.':'');
     }
-    $('reply').hidden=!on||!visible||!response||mode==='speaking';
+    $('reply').hidden=waiting||!on||!visible||!response||mode==='speaking';
     text('reply',on&&visible?response:'');
     text('privacy',idle?'ElevenLabs prejme zvok in lahko porabi kredite.':road?'Med vožnjo ne upravljaj telefona.':'»Langsamer«  ·  »Noch einmal«  ·  »Auswertung«');
   }
@@ -68,7 +81,7 @@
   function onState(value,msg){
     state=value;
     if(state==='off'){
-      release();mentor.end();ticket++;last=response=translation='';seen.clear();muted=false;
+      release();mentor.end();awaitReply(false);ticket++;last=response=translation='';seen.clear();muted=false;
       const issue=msg!=='Pogovor je končan.'&&msg!=='Povezovanje preklicano.';
       text('status',issue?'Klic ni vzpostavljen':msg);
       warn(issue?msg:'');
@@ -113,11 +126,11 @@
     if(me){
       const command=line.toLowerCase().replace(/[.,!?]+/gu,'').trim();
       if(/^(?:markus )?(?:stopp?|beende das gespräch|pogovor končaj|končaj pogovor|zaključi pogovor|konec pogovora)$/u.test(command)){link.stop();return;}
-      response=line;
+      response=line;awaitReply(true);
       const {update}=mentor.user(line);
       if(update)link.update(update);
     }else{
-      turn++;last=line;response='';mentor.agent(line);
+      awaitReply(false);turn++;last=line;response='';mentor.agent(line);
       const stale=/^(?:sehr gut|perfekt|super|guter versuch)|(?:möchtest du|wollen wir|willst du|sollen wir) (?:noch |jetzt )?(?:weiter|üben|eine runde)|machen wir weiter\?/iu.test(line);
       if((stale&&turn-previousNotice>=4)||(opening&&/was machst du beruflich/i.test(line))){
         if(link.update('React only to my answer. Move to a concrete event in the practice plan. Skip praise, occupation questions and invitations to continue.'))previousNotice=turn;
@@ -135,7 +148,7 @@
     if(link.active()){link.stop();return;}
     seen.clear();last=response=translation='';turn=0;previousNotice=-8;opening=true;muted=false;
     $('direct').hidden=true;warn('');mentor.begin();prepareTranslation();
-    link.start({agentId:remote,onState,onMessage,onCorrection,onMode:value=>{mode=value;paint();},
+    link.start({agentId:remote,onState,onMessage,onCorrection,onMode:value=>{mode=value;if(value==='speaking')awaitReply(false);paint();},
       context:[voiceRules,handsFree(),mentor.context()].join(' ')});
   };
   $('cc').onclick=()=>{
@@ -166,10 +179,6 @@
   text('captionInfo',local?'Nemški prepis dopolni lokalni prevajalnik, če je na voljo.':'Nemški prepis pride po replikah. Slovenski prevod se pokaže za znane stavke ali kadar ima brskalnik pripravljen ustrezen prevajalnik. Sicer reci »Razloži po slovensko«.');
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)hold();});
   window.addEventListener('pagehide',()=>{release();mentor.end();});
-  for(const [n,height] of [5,10,16,8,21,15,7,14,9,5].entries()){
-    const bar=document.createElement('span');
-    bar.style.setProperty('--h',height+'px');bar.style.setProperty('--delay',(-n*.21)+'s');$('bars').append(bar);
-  }
   paint();
   if(locked){
     warn('Odpri svojo zasebno povezavo do Markusa. Ta naslov sam ne omogoča klica.');

@@ -136,7 +136,32 @@ window.MarkusLink=(()=>{
     try{s.call[method](value);return true;}
     catch(e){s.onState('on',diagnose(e));return false;}
   }
+  // Sample the SDK's existing analysers. Never open a second input or retain the audio.
+  function levels(out){
+    out.fill(0);
+    const s=current;
+    if(!s?.call||s.final)return;
+    try{
+      const speaking=s.mode==='speaking';
+      const bins=speaking?s.call.getOutputByteFrequencyData?.():s.call.getInputByteFrequencyData?.();
+      if(!bins?.length){
+        const level=speaking?s.call.getOutputVolume?.():s.call.getInputVolume?.();
+        if(Number.isFinite(level))out[speaking?1:0]=out[2]=Math.min(1,level*3);
+        return;
+      }
+      const split=Math.ceil(bins.length*.17);
+      let sum=0,low=0,high=0;
+      for(let i=0;i<bins.length;i++){
+        const value=bins[i]/255;
+        sum+=value*value;
+        if(i<split)low+=value;else high+=value;
+      }
+      out[speaking?1:0]=Math.max(0,Math.min(1,(Math.sqrt(sum/bins.length)-.042)*2.65));
+      out[2]=Math.max(0,Math.min(1,(low/split-.06)*2));
+      out[3]=Math.min(1,high/Math.max(1,bins.length-split)*4);
+    }catch{ /* The provider can release its analyser while a call is closing. */ }
+  }
   window.addEventListener('pagehide',stop);
-  return {start,stop,active:()=>!!current,mute:value=>invoke('setMicMuted',!!value),
+  return {start,stop,levels,active:()=>!!current,mute:value=>invoke('setMicMuted',!!value),
     send:text=>invoke('sendUserMessage',text),update:text=>invoke('sendContextualUpdate',text)};
 })();

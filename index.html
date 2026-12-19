@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="sl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061515">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' blob: wss://*.elevenlabs.io https://*.elevenlabs.io; form-action 'none'">
+  <meta name="agent" content="">
+  <title>Markus · Falke</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="eleven.js"></script>
+  <script defer src="mentor.js"></script>
+  <script defer src="link.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="sphere.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="brand"><img src="mark.svg" width="36" height="36" alt="">FALKE</span>
+      <button id="profile" class="pill" aria-label="Moj napredek in nastavitve"><svg viewBox="0 0 24 24"><path d="M5 19v-5m7 5V9m7 10V4"/></svg><b id="level">A1</b><span>Napredek</span></button>
+    </header>
+    <section class="room" aria-label="Pogovor z Markusom">
+      <div class="portrait" aria-hidden="true">
+        <div class="halo"></div><canvas id="sphere" width="1" height="1"></canvas>
+        <div class="bar" id="bars"></div>
+      </div>
+      <div class="identity"><h1>Markus</h1><span class="place"><i></i>Graz</span></div>
+      <div class="copy">
+        <div id="status" role="status">Pripravljen na pogovor</div>
+        <div id="subtitle" lang="de-AT" aria-live="polite"></div>
+        <div id="subtext"></div>
+        <div id="reply" lang="de" hidden></div>
+        <div id="message" role="alert" hidden></div>
+        <a id="direct" rel="noreferrer" target="_blank" hidden>Odpri neposredno v ElevenLabs</a>
+      </div>
+    </section>
+    <footer>
+      <div class="modes" id="modes">
+        <button id="road" class="pill" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-2 2-5h10l2 5 2 2v4H3Zm2-6h14M5 16v3m14-3v3M6 13h1m10 0h1"/></svg>Prostoročno</button>
+        <button id="cc" class="pill" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10H7v4h3m7-4h-3v4h3"/></svg>Podnapisi</button>
+      </div>
+      <div id="controls">
+        <button id="mute" class="round" aria-label="Izklopi mikrofon" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/><path class="slash" d="M2 2l20 20"/></svg></button>
+        <button id="connect" class="primary"><svg viewBox="0 0 24 24"><path d="M6 2h3l2 6-3 2c1 3 3 5 6 6l2-3 6 2v3c0 3-2 4-5 3A21 21 0 0 1 3 7C2 4 3 2 6 2Z" fill="currentColor" stroke="none"/></svg><span>Začni pogovor</span></button>
+        <button id="slow" class="round" aria-label="Prosi za počasnejši govor" title="Počasneje" hidden><svg viewBox="0 0 24 24"><path d="M11 5v14l-9-7zm11 0v14l-9-7z"/></svg></button>
+      </div>
+      <p id="privacy">ElevenLabs prejme zvok in lahko porabi kredite.</p>
+    </footer>
+  </main>
+  <dialog id="settings" aria-labelledby="heading">
+    <div class="head"><h2 id="heading">Moj napredek</h2><button id="close" class="round" aria-label="Zapri"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div class="stats"><div><b id="pace"></b>Tempo</div><div><b id="count"></b>Pogovori</div><div><b id="turns"></b>Odzivi</div></div>
+    <h3 id="focus"></h3><p id="plan"></p><p id="explain"></p>
+    <p>Tempo je predlog za vajo. Program iz nemških replik ocenjuje samostojnost, vprašanja in zahtevnost povedi. Prepis ne meri naglasa ali jezikovne stopnje.</p>
+    <details><summary>Glasovni ukazi</summary>
+      <p>»Langsamer« upočasni vajo. »Noch einmal« zahteva ponovitev. »Aussprache üben« zažene vajo izgovorjave. »Auswertung« zahteva kratek pregled. Samostojni »Stopp« ob prepoznavi zaključi klic.</p>
+    </details>
+    <details><summary>Podnapisi in spomin</summary>
+      <p id="captionInfo"></p>
+      <p>V tem brskalniku ostanejo le učni podatki in nastavitve. Zapisi se med napravami ne prenašajo. ElevenLabs obdeluje klic v skladu z nastavitvami agenta.</p>
+      <button id="reset">Izbriši učni spomin</button>
+      <a id="archive" href="legacy.html" hidden>Odpri lokalne vaje</a>
+    </details>
+  </dialog>
+  <noscript>Za pogovor omogoči JavaScript.</noscript>
+</body></html>

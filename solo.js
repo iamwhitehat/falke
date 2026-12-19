@@ -8,7 +8,8 @@ window.Solo=(()=>{
   const tapOnly=/iP(?:hone|ad|od)/.test(agent)||/Macintosh/.test(agent)&&(window.navigator?.maxTouchPoints||0)>1;
   const pause=ms=>new Promise(r=>setTimeout(r,ms));
   function voice(){
-    const rank=v=>(/^de[-_]AT/i.test(v.lang)?4:/^de/i.test(v.lang)?2:-9)+(/natural|online|enhanced|premium|siri/i.test(v.name)?1:0);
+    // Prefer an Austrian voice, then a natural one. Jonas is the male Austrian voice in Edge.
+    const rank=v=>(/^de[-_]AT/i.test(v.lang)?4:/^de/i.test(v.lang)?2:-9)+(/natural|online|enhanced|premium|siri/i.test(v.name)?1:0)+(/jonas/i.test(v.name)?.5:0);
     return (synth?.getVoices?.()||[]).map(v=>[rank(v),v]).filter(([r])=>r>0).sort((a,b)=>b[0]-a[0])[0]?.[1]||null;
   }
   function say(text,rate){
@@ -144,5 +145,5 @@ window.Solo=(()=>{
       hint:run.phase==='word'?it.hint||'Poslušaj in ponovi v svojem tempu.':''};
   }
   const active=()=>!!run;
-  return {begin,stop,act,skip,replay,view,active,judge,use:e=>{engine={...engine,...e};},available:()=>!!(synth&&(Recognition||home))};
+  return {begin,stop,act,skip,replay,view,active,judge,voice,use:e=>{engine={...engine,...e};},available:()=>!!(synth&&(Recognition||home))};
 })();

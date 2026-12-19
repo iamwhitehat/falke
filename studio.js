@@ -39,8 +39,8 @@
   let previousNotice=-8,turn=0,waiting=false,waitTimer,summary=null,callStart=0,lastCall='',farewell='';
   let ears,floor=0,loud=0,quietUntil=0,tick=0,modeAt=0,heardAt=0;
   const seen=new Set();
-  // Measured on this agent in December 2026. Four fifths of it is connection time, whoever is speaking.
-  const creditsPerMinute=465,silenceLimit=75000;
+  // Measured on this agent on 19 December 2026 with DeepSeek Flash 4.1. About 400 of it is connection time, whoever is speaking.
+  const creditsPerMinute=455,silenceLimit=75000;
   const plain=s=>(s.normalize('NFC').toLowerCase().match(/[\p{L}\d]+/gu)||[]).join(' ');
   // Lines the app chooses itself are translated even where no translator is available.
   const quick=new Map([['Servus, hier ist Markus, dein KI-Sprachtrainer.','Živjo, tukaj Markus, tvoj učitelj z umetno inteligenco.'],

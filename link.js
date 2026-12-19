@@ -161,7 +161,18 @@ window.MarkusLink=(()=>{
       out[3]=Math.min(1,high/Math.max(1,bins.length-split)*4);
     }catch{ /* The provider can release its analyser while a call is closing. */ }
   }
+  // Loudness of the learner's microphone in the voice band, 0 to 1, also while Markus speaks.
+  function voice(){
+    try{
+      const bins=current?.call?.getInputByteFrequencyData?.();
+      if(!bins?.length)return 0;
+      let sum=0;for(let i=0;i<bins.length;i++)sum+=bins[i];
+      return sum/bins.length/255;
+    }catch{return 0;}
+  }
   window.addEventListener('pagehide',stop);
-  return {start,stop,levels,active:()=>!!current,mute:value=>invoke('setMicMuted',!!value),
+  return {start,stop,levels,voice,active:()=>!!current,mute:value=>invoke('setMicMuted',!!value),
+    // Keeps the agent from taking the turn for about two seconds. Older SDKs may not have it.
+    activity(){try{if(!current?.final)current?.call?.sendUserActivity?.();}catch{}},
     send:text=>invoke('sendUserMessage',text),update:text=>invoke('sendContextualUpdate',text)};
 })();

@@ -10,13 +10,17 @@
   <meta name="agent" content="">
   <title>Markus · Falke</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="studio.css?v=4">
+  <link rel="stylesheet" href="studio.css?v=6">
   <script defer src="eleven.js"></script>
-  <script defer src="mentor.js"></script>
-  <script defer src="link.js?v=4"></script>
+  <script defer src="course.js?v=6"></script>
+  <script defer src="mentor.js?v=6"></script>
+  <script defer src="drill.js?v=6"></script>
+  <script defer src="journal.js?v=6"></script>
+  <script defer src="solo.js?v=6"></script>
+  <script defer src="link.js?v=6"></script>
   <script defer src="lessons.js"></script>
   <script defer src="sphere.js?v=4"></script>
-  <script defer src="studio.js?v=4"></script>
+  <script defer src="studio.js?v=6"></script>
 </head>
 <body>
   <main>
@@ -25,16 +29,24 @@
       <button id="profile" class="pill" aria-label="Moj napredek in nastavitve"><svg viewBox="0 0 24 24"><path d="M5 19v-5m7 5V9m7 10V4"/></svg><b id="level">A1</b><span>Napredek</span></button>
     </header>
     <section class="room" aria-label="Pogovor z Markusom">
-      <div class="identity"><h1>Markus</h1><span class="place"><i></i>Graz</span></div>
+      <div class="identity"><h1>Markus</h1><span class="place"><i></i><span><span id="place">Graz</span><span id="role"></span></span></span></div>
       <div class="portrait" aria-hidden="true">
         <div class="halo"></div><canvas id="sphere" width="1" height="1"></canvas>
       </div>
       <div class="copy">
         <div id="status" role="status">Pripravljen na pogovor</div>
+        <div id="mission"></div>
         <div id="subtitle" aria-live="polite"></div>
         <div id="subtext"></div>
+        <ul id="result" hidden>
+          <li><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span id="won"></span></li>
+          <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg><span id="left"></span></li>
+          <li><svg viewBox="0 0 24 24"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5"/></svg><span id="next"></span></li>
+        </ul>
+        <div class="choices"><button id="swap" hidden>Druga vaja</button><button id="alone" hidden>Izgovor brez kreditov</button></div>
         <div id="reply" lang="de" hidden></div>
         <div id="message" role="alert" hidden></div>
+        <input id="unlock" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Prilepi zasebno povezavo" aria-label="Zasebna povezava do Markusa" hidden>
         <a id="direct" rel="noreferrer" target="_blank" hidden>Odpri neposredno v ElevenLabs</a>
       </div>
     </section>
@@ -42,27 +54,61 @@
       <div class="modes" id="modes">
         <button id="road" class="pill" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16v-4l2-2 2-5h10l2 5 2 2v4H3Zm2-6h14M5 16v3m14-3v3M6 13h1m10 0h1"/></svg>Prostoročno</button>
         <button id="cc" class="pill" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 10H7v4h3m7-4h-3v4h3"/></svg>Podnapisi</button>
+        <button id="say" class="pill" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 10v4m4-7v10m4-13v16m4-12v8m4-5v2"/></svg><span>Izgovor</span></button>
       </div>
       <div id="controls">
         <button id="mute" class="round" aria-label="Izklopi mikrofon" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/><path class="slash" d="M2 2l20 20"/></svg></button>
-        <button id="connect" class="primary"><svg viewBox="0 0 24 24"><path d="M6 2h3l2 6-3 2c1 3 3 5 6 6l2-3 6 2v3c0 3-2 4-5 3A21 21 0 0 1 3 7C2 4 3 2 6 2Z" fill="currentColor" stroke="none"/></svg><span>Začni pogovor</span></button>
+        <button id="replay" class="round" aria-label="Poslušaj še enkrat" title="Še enkrat" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
+        <button id="connect" class="primary"><svg class="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg><svg class="phone" viewBox="0 0 24 24"><path d="M6 2h3l2 6-3 2c1 3 3 5 6 6l2-3 6 2v3c0 3-2 4-5 3A21 21 0 0 1 3 7C2 4 3 2 6 2Z" fill="currentColor" stroke="none"/></svg><span>Začni pogovor</span></button>
+        <button id="skip" class="round" aria-label="Naslednja beseda" title="Naslednja" hidden><svg viewBox="0 0 24 24"><path d="m6 5 9 7-9 7zM18 5v14"/></svg></button>
         <button id="slow" class="round" aria-label="Prosi za počasnejši govor" title="Počasneje" hidden><svg viewBox="0 0 24 24"><path d="M11 5v14l-9-7zm11 0v14l-9-7z"/></svg></button>
       </div>
-      <p id="privacy">ElevenLabs prejme zvok in lahko porabi kredite.</p>
+      <p id="privacy">ElevenLabs prejme zvok in porablja kredite.</p>
     </footer>
   </main>
   <dialog id="settings" aria-labelledby="heading">
     <div class="head"><h2 id="heading">Moj napredek</h2><button id="close" class="round" aria-label="Zapri"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
-    <div class="stats"><div><b id="pace"></b>Tempo</div><div><b id="count"></b>Pogovori</div><div><b id="turns"></b>Odzivi</div></div>
-    <h3 id="focus"></h3><p id="plan"></p><p id="explain"></p>
-    <p>Tempo je predlog za vajo. Program iz nemških replik ocenjuje samostojnost, vprašanja in zahtevnost povedi. Prepis ne meri naglasa ali jezikovne stopnje.</p>
+    <div class="stats"><div><b id="pace"></b>Tempo vaje</div><div><b id="count"></b>Pogovori</div><div><b id="turns"></b>Odgovori</div></div>
+    <figure id="trend" hidden>
+      <figcaption><b id="week"></b> <span id="weekNote"></span></figcaption>
+      <div id="bars"></div>
+      <div class="axis"><span id="from"></span><span>danes</span></div>
+      <p id="tip"></p>
+      <details><summary>Pokaži številke</summary>
+        <table><thead><tr><th>Dan</th><th>Pogovori</th><th>Odgovori</th><th>Na zahtevani podatek</th></tr></thead><tbody id="rows"></tbody></table>
+      </details>
+    </figure>
+    <h3>Kaj že znam</h3><ul id="known" class="list"></ul>
+    <h3>Kaj utrjujem</h3><ul id="reviews" class="list"></ul>
+    <h3>Naslednjič</h3><p id="plan"></p>
+    <p id="explain" class="note"></p>
+    <p class="note">Štejejo odgovori brez vzora v prepisu. To je pomoč pri izbiri vaj. Naglasa ali jezikovne stopnje ne ocenjuje.</p>
+    <details id="memory"><summary>Kaj si Markus zapomni</summary>
+      <p>Za pogovor prejme tvoj izbrani cilj, področje, tempo in kratek učni načrt. Podatki iz igre vlog ne spreminjajo osebnih nastavitev.</p>
+      <p id="story"></p>
+      <button id="forgetStory" hidden>Začni novo situacijo</button>
+      <label>S kom želiš vaditi<select id="partner">
+        <option>Samodejno, vsi po vrsti</option><option>Herr Berger, kupec</option><option>Franz, sodelavec</option><option>Michael, dobavitelj</option><option>Herr Gruber, zahtevna stranka</option><option>Andreas, podjetnik</option><option>Herr Wagner, vodja podjetja</option>
+      </select></label>
+      <label>Moje izkušnje<select id="background">
+        <option>Ne želim navesti</option><option>Elektroinštalacije</option><option>IT</option><option>Elektroinštalacije in IT</option><option>Proizvodnja</option><option>Prodaja</option>
+      </select></label>
+      <label>Moj cilj<select id="goal">
+        <option>Vsakdan in posel v Gradcu</option><option>Delo na terenu</option><option>Prodaja avstrijskim kupcem</option><option>Vsakdan v Gradcu</option>
+      </select></label>
+      <label>Hitrost govora<select id="rate">
+        <option>Počasi in jasno</option><option>Zelo počasi</option><option>Naravno</option>
+      </select></label>
+      <p id="storageInfo" role="status"></p>
+      <button id="reset">Izbriši učni spomin</button>
+    </details>
     <details><summary>Glasovni ukazi</summary>
-      <p>»Langsamer« upočasni vajo. »Noch einmal« zahteva ponovitev. »Aussprache üben« zažene vajo izgovorjave. »Auswertung« zahteva kratek pregled. Samostojni »Stopp« ob prepoznavi zaključi klic.</p>
+      <p>»Langsamer« upočasni govor, »Schneller« ga vrne. »Noch einmal« zahteva ponovitev. »Aussprache üben« začne vajo izgovora, »Genug« jo konča. »Auswertung« zahteva kratek pregled. Samostojni »Stopp« ob prepoznavi zaključi klic.</p>
+      <p>Ko te Markus popravi, se na zaslonu pokaže razlika med vzorcem in prepisom. Beseda gre v »Izgovor brez kreditov«, kjer jo vadiš brez klica. Vadiš lahko tudi besedo, ki jo tapneš v podnapisih.</p>
     </details>
     <details><summary>Podnapisi in spomin</summary>
       <p id="captionInfo"></p>
-      <p>V tem brskalniku ostanejo le učni podatki in nastavitve. Zapisi se med napravami ne prenašajo. ElevenLabs obdeluje klic v skladu z nastavitvami agenta.</p>
-      <button id="reset">Izbriši učni spomin</button>
+      <p>V tem brskalniku ostanejo le učni podatki, nastavitve in posamezne nemške besede, pri katerih te je Markus popravil. Tvoji stavki se ne shranijo. Zapisi se med napravami ne prenašajo. ElevenLabs obdeluje klic v skladu z nastavitvami agenta. Pri vaji brez klica govor prepozna storitev brskalnika.</p>
       <a id="archive" href="legacy.html" hidden>Odpri lokalne vaje</a>
     </details>
   </dialog>

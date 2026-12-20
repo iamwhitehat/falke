@@ -89,6 +89,41 @@ window.Course=(()=>{
     [6,0,0,'Potrdi termin za razgovor.','Grüß Gott, hier ist Wagner. Können Sie am {d} zum Gespräch kommen?','Dober dan, Wagner tukaj. Lahko pridete v {a} na razgovor?',
       'The interview is at nine in Graz-Liebenau. Never ask about my current or past job.','ask how I will get there.']
   ];
+  // Headwords from lexicon.js the learner is likely to need, scene by scene. They are warmed up for free before the call.
+  const needs=`der Liefertermin, liefern, pünktlich, die Menge, bestätigen
+    möglich, der Vormittag, die Baustelle, dringend, prüfen
+    der Lkw, der Stau, die Verspätung, ankommen, ungefähr
+    die Semmel, der Schinken, der Käse, die Flasche, bestellen
+    treffen, der Vormittag, passen, verschieben, das Gasthaus
+    das Stück, die Platte, genug, inklusive, die Lieferung
+    das Werkzeug, die Bohrmaschine, die Leiter, der Schraubenzieher, brauchen
+    kosten, der Preis, netto, lagernd, der Versand
+    abholen, der Bahnhof, der Parkplatz, die Tankstelle, warten
+    der Termin, prüfen, der Nachmittag, die Stunde, ungefähr
+    wo, wann, der Großhändler, bringen, zurück
+    falsch, die Bestellung, dreizehn, dreißig, stimmen
+    das Kabel, der Preis, die Lieferzeit, verfügbar, bestellen
+    das Licht, die Sicherung, der Eingang, die Klingel, in der Früh
+    das Frühstück, die Semmel, der Kaffee, das Sackerl, zahlen
+    einladen, der Kaffee, der Nachmittag, passen, treffen
+    links, rechts, geradeaus, die Haltestelle, weit
+    fehlen, leidtun, die Reklamation, nachbestellen, die Lieferung
+    die Verspätung, dringend, die Alternative, die Lösung, lagernd
+    die Fracht, inklusive, der Betrag, das Angebot, gültig
+    der Strom, die Sicherung, der Stromkreis, prüfen, der Kurzschluss
+    leidtun, der Stau, die Verspätung, fertig, versprechen
+    das Angebot, renovieren, ungefähr, anbieten, die Leitung
+    anfangen, kündigen, der Vertrag, möglich, der Monat
+    der Versand, bestätigen, sobald, schicken, eintreffen
+    der Rabatt, die Qualität, senken, vergleichen, inklusive
+    die Menge, der Rabatt, verhandeln, die Lieferung, die Bedingung
+    die Rechnung, das Angebot, der Unterschied, außerdem, erklären
+    das Gehalt, die Erfahrung, verdienen, zuverlässig, selbstständig
+    weil, die Spannung, gefährlich, prüfen, einschalten
+    zusammenfassen, der Liefertermin, der Betrag, die Fracht, bestätigen
+    der Vorteil, der Lieferant, zuverlässig, die Qualität, der Großhändler
+    die Verspätung, die Bedingung, einverstanden, der Vertrag, ablehnen
+    das Vorstellungsgespräch, bestätigen, der Bus, passen, pünktlich`.split('\n').map(r=>r.trim().split(', '));
   const days=['','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
   const inDay=['','ponedeljek','torek','sredo','četrtek','petek'],byDay=['','ponedeljka','torka','srede','četrtka','petka'];
   // Returning scenes keep their task and change the facts. Each pair is a deadline and the earlier day asked for next.
@@ -212,9 +247,10 @@ window.Course=(()=>{
   // What the screen shows before and during a scene.
   function scene(){
     const d=read(),open=!call&&unfinished(d),i=call?call.index:open?d.topic-1:select(d);
-    if(call?call.review&&i<0:!open&&window.Mentor?.reviewTask?.())return {who:'Kratka ponovitev',role:'',task:task()[0].replace(/^Ponovitev · /,'')+'.',kind:0};
+    const later=i<0?call.queued:i,words=needs[later]||[];
+    if(call?call.review&&i<0:!open&&window.Mentor?.reviewTask?.())return {who:'Kratka ponovitev',role:'',task:task()[0].replace(/^Ponovitev · /,'')+'.',kind:0,needs:words};
     const [who,kind]=scenes[i],[name,role]=people[who];
-    return {who:name,role,kind,task:task()[0]};
+    return {who:name,role,kind,task:task()[0],needs:words};
   }
   function story(d){
     if(!d.topic)return '';
@@ -357,5 +393,5 @@ window.Course=(()=>{
     for(const row of resume.slice(1))all.push([row[1],row[3]],[row[2],row[3]]);
     return all;
   }
-  return {begin,end,reset,task,scene,context,mode,started,heard,control,job,preferences,setPreference,unfinished:openPoint,forgetStory,skip,drive,lines,scenes,people,regulars};
+  return {begin,end,reset,task,scene,context,mode,started,heard,control,job,preferences,setPreference,unfinished:openPoint,forgetStory,skip,drive,lines,scenes,needs,people,regulars};
 })();

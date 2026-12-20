@@ -10,17 +10,21 @@
   <meta name="agent" content="">
   <title>Markus · Falke</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="studio.css?v=6">
+  <link rel="stylesheet" href="studio.css?v=7">
   <script defer src="eleven.js"></script>
   <script defer src="course.js?v=6"></script>
   <script defer src="mentor.js?v=6"></script>
-  <script defer src="drill.js?v=7"></script>
+  <script defer src="drill.js?v=8"></script>
+  <script defer src="lexicon.js?v=1"></script>
+  <script defer src="words.js?v=1"></script>
+  <script defer src="clips.js?v=1"></script>
+  <script defer src="car.js?v=1"></script>
   <script defer src="journal.js?v=6"></script>
-  <script defer src="solo.js?v=7"></script>
+  <script defer src="solo.js?v=9"></script>
   <script defer src="link.js?v=6"></script>
   <script defer src="lessons.js"></script>
   <script defer src="sphere.js?v=4"></script>
-  <script defer src="studio.js?v=7"></script>
+  <script defer src="studio.js?v=9"></script>
 </head>
 <body>
   <main>
@@ -43,7 +47,7 @@
           <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg><span id="left"></span></li>
           <li><svg viewBox="0 0 24 24"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5"/></svg><span id="next"></span></li>
         </ul>
-        <div class="choices"><button id="swap" hidden>Druga vaja</button><button id="alone" hidden>Izgovor brez kreditov</button></div>
+        <div class="choices"><button id="swap" hidden>Druga vaja</button><button id="alone" hidden>Vadi zastonj<span id="due"></span></button><button id="drive" hidden>V avtu</button></div>
         <div id="reply" lang="de" hidden></div>
         <div id="message" role="alert" hidden></div>
         <input id="unlock" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Prilepi zasebno povezavo" aria-label="Zasebna povezava do Markusa" hidden>
@@ -58,8 +62,8 @@
       </div>
       <div id="controls">
         <button id="mute" class="round" aria-label="Izklopi mikrofon" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/><path class="slash" d="M2 2l20 20"/></svg></button>
-        <button id="replay" class="round" aria-label="Poslušaj še enkrat" title="Še enkrat" hidden><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button>
-        <button id="connect" class="primary"><svg class="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg><svg class="phone" viewBox="0 0 24 24"><path d="M6 2h3l2 6-3 2c1 3 3 5 6 6l2-3 6 2v3c0 3-2 4-5 3A21 21 0 0 1 3 7C2 4 3 2 6 2Z" fill="currentColor" stroke="none"/></svg><span>Začni pogovor</span></button>
+        <button id="replay" class="round" aria-label="Poslušaj še enkrat" title="Še enkrat" hidden><svg class="loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg><svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+        <button id="connect" class="primary"><svg class="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></svg><svg class="phone" viewBox="0 0 24 24"><path d="M6 2h3l2 6-3 2c1 3 3 5 6 6l2-3 6 2v3c0 3-2 4-5 3A21 21 0 0 1 3 7C2 4 3 2 6 2Z" fill="currentColor" stroke="none"/></svg><svg class="go" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z" fill="currentColor"/></svg><svg class="hold" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg><span>Začni pogovor</span></button>
         <button id="skip" class="round" aria-label="Naslednja beseda" title="Naslednja" hidden><svg viewBox="0 0 24 24"><path d="m6 5 9 7-9 7zM18 5v14"/></svg></button>
         <button id="slow" class="round" aria-label="Prosi za počasnejši govor" title="Počasneje" hidden><svg viewBox="0 0 24 24"><path d="M11 5v14l-9-7zm11 0v14l-9-7z"/></svg></button>
       </div>
@@ -78,6 +82,11 @@
         <table><thead><tr><th>Dan</th><th>Pogovori</th><th>Odgovori</th><th>Na zahtevani podatek</th></tr></thead><tbody id="rows"></tbody></table>
       </details>
     </figure>
+    <section id="vocab">
+      <h3>Besede v stavkih</h3>
+      <div id="meter" role="img"><i></i><i></i></div>
+      <p id="vocabText"></p>
+    </section>
     <h3>Kaj že znam</h3><ul id="known" class="list"></ul>
     <h3>Kaj utrjujem</h3><ul id="reviews" class="list"></ul>
     <h3>Naslednjič</h3><p id="plan"></p>
@@ -104,11 +113,15 @@
     </details>
     <details><summary>Glasovni ukazi</summary>
       <p>»Langsamer« upočasni govor, »Schneller« ga vrne. »Noch einmal« zahteva ponovitev. »Aussprache üben« začne vajo izgovora, »Genug« jo konča. »Auswertung« zahteva kratek pregled. Samostojni »Stopp« ob prepoznavi zaključi klic.</p>
-      <p>Ko te Markus popravi, se na zaslonu pokaže razlika med vzorcem in prepisom. Beseda gre v »Izgovor brez kreditov«, kjer jo vadiš brez klica. Vadiš lahko tudi besedo, ki jo tapneš v podnapisih.</p>
+      <p>Ko te Markus popravi, se na zaslonu pokaže razlika med vzorcem in prepisom. Beseda gre v »Vadi zastonj«, kjer jo vadiš brez klica. Vadiš lahko tudi besedo, ki jo tapneš v podnapisih.</p>
+    </details>
+    <details><summary>Vadba brez kreditov</summary>
+      <p>»Vadi zastonj« ti pokaže slovenski stavek, ti ga poveš po nemško. Česar ne veš, se vrne čez nekaj stavkov, nato jutri in potem vse redkeje. Kar znaš, se oglasi šele čez dva tedna ali več. Šteje označena beseda v katerikoli obliki. Besede, ki jih v klicu uporabiš sam, se štejejo same.</p>
+      <p>»V avtu« predvaja iste stavke brez mikrofona: slovensko, premor za tvoj odgovor, nato nemško. Gumb za naprej na volanu pomeni »to že znam«, gumb za nazaj stavek ponovi. Slišane nove besede te potem počakajo v vadbi.</p>
     </details>
     <details><summary>Podnapisi in spomin</summary>
       <p id="captionInfo"></p>
-      <p>V tem brskalniku ostanejo le učni podatki, nastavitve in posamezne nemške besede, pri katerih te je Markus popravil. Tvoji stavki se ne shranijo. Zapisi se med napravami ne prenašajo. ElevenLabs obdeluje klic v skladu z nastavitvami agenta. Pri vaji brez klica govor prepozna storitev brskalnika.</p>
+      <p>V tem brskalniku ostanejo le učni podatki, nastavitve, urnik besed in posamezne nemške besede, pri katerih te je Markus popravil. Tvoji stavki se ne shranijo. Zapisi se med napravami ne prenašajo. ElevenLabs obdeluje klic v skladu z nastavitvami agenta. Pri vaji brez klica govor prepozna storitev brskalnika.</p>
       <a id="archive" href="legacy.html" hidden>Odpri lokalne vaje</a>
     </details>
   </dialog>

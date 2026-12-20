@@ -196,7 +196,7 @@ window.Drill=(()=>{
     return row[b.length];
   }
   const digits={null:'0',ein:'1',eins:'1',zwei:'2',drei:'3',vier:'4',fünf:'5',sechs:'6',sieben:'7',acht:'8',neun:'9',zehn:'10',elf:'11',zwölf:'12',dreizehn:'13',
-    vierzehn:'14',fünfzehn:'15',sechzehn:'16',siebzehn:'17',achtzehn:'18',neunzehn:'19',zwanzig:'20',dreißig:'30',vierzig:'40',fünfzig:'50',sechzig:'60',siebzig:'70',achtzig:'80',neunzig:'90',hundert:'100'};
+    vierzehn:'14',fünfzehn:'15',sechzehn:'16',siebzehn:'17',achtzehn:'18',neunzehn:'19',zwanzig:'20',dreißig:'30',vierzig:'40',fünfzig:'50',sechzig:'60',siebzig:'70',achtzig:'80',neunzig:'90',hundert:'100',tausend:'1000'};
   const plain=w=>digits[w]||w.replace(/ss/g,'ß');
   // Which words of the model came back as something else.
   function gaps(model,said){
@@ -326,14 +326,15 @@ window.Drill=(()=>{
     return {list:list.sort((a,b)=>a.days-b.days||!!b.own-!!a.own),done:d.done,temporary,fixed:[...new Set(call?.fixed||fixedLast)],
       firm:[...words.filter((_,k)=>!d['due'+(k+1)]&&d['round'+(k+1)]===intervals.length).map(w=>w[0]),...d.own.filter(o=>!o[1]).map(o=>o[0])]};
   }
-  // Practice without a call. Due words first, then the next new ones. A word with a meaning is asked for before it is shown.
-  function round(size=6){
+  // Practice without a call. Due words first, then up to `fresh` new ones. A word with a meaning is asked for before it is shown.
+  function round(size=6,fresh=size){
     const d=read(),day=today(),items=[];
     const add=(i,own)=>{if(items.length<size){const w=words[i-1];items.push(own?{own:own[0],word:own[0],sentence:'',meaning:'',line:'',hint:'',forms:null,check:false}:
       {i,word:w[0],sentence:w[2],meaning:w[1],line:w[3],hint:w[4],forms:w[5],check:!!d['due'+i]});}};
     for(const row of d.own)if(row[1]&&row[1]<=day)add(0,row);
     words.forEach((_,k)=>{if(d['due'+(k+1)]&&d['due'+(k+1)]<=day)add(k+1);});
-    words.forEach((_,k)=>{if(!d['due'+(k+1)]&&!d['round'+(k+1)])add(k+1);});
+    const room=items.length+fresh;
+    words.forEach((_,k)=>{if(items.length<room&&!d['due'+(k+1)]&&!d['round'+(k+1)])add(k+1);});
     return items;
   }
   // first: understood without hearing a model. Otherwise it was practised and comes back tomorrow.
@@ -352,5 +353,5 @@ window.Drill=(()=>{
   const lines=()=>words.flatMap(w=>[[w[2],w[3]],[w[0],w[1]]]);
   // The learner's turn inside a drill. The caller keeps Markus quiet for longer.
   const waiting=()=>active()&&call.turn==='attempt';
-  return {begin,end,reset,active,waiting,context,start,stop,agent,remind,user,repeated,gaps,modelIn,keep,notice,view,profile,round,grade,lines,words};
+  return {begin,end,reset,active,waiting,context,start,stop,agent,remind,user,repeated,gaps,modelIn,keep,notice,view,profile,round,grade,lines,words,plain,distance};
 })();

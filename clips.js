@@ -50,6 +50,8 @@ window.Clips=(()=>{
   const lesson=i=>Math.floor(i/size)+1;
   // Clip k of word i: 0 meaning, 1 word, 2 Slovenian sentence, 3 slow sentence, 4 sentence at normal speed.
   const clip=async(i,k)=>(await load(lesson(i)))[i%size*kinds+k];
+  // Clip k of any pack, for the monthly test.
+  const piece=async(n,k)=>sound(async()=>(await load(n))[k]);
   // One element for all short clips. Phones allow sound only from an element that was started by a tap.
   function unlock(){
     if(player)return;
@@ -58,9 +60,11 @@ window.Clips=(()=>{
     player.src=url;player.play().catch(()=>{}).finally(()=>URL.revokeObjectURL(url));
   }
   // Resolves to false when there is no clip, so that the device's own voice can take over.
-  async function play(i,k){
+  const play=(i,k)=>sound(()=>clip(i,k));
+  async function sound(take){
     let data;
-    try{data=await clip(i,k);}catch{return false;}
+    try{data=await take();}catch{return false;}
+    if(!data)return false;
     stop();unlock();
     const url=URL.createObjectURL(new Blob([data],{type:'audio/mpeg'}));
     return new Promise(done=>{
@@ -72,5 +76,5 @@ window.Clips=(()=>{
     });
   }
   function stop(){finish();}
-  return {open,load,clip,play,stop,unlock,silence,lesson,FRAME,MS};
+  return {open,load,clip,play,piece,stop,unlock,silence,lesson,FRAME,MS};
 })();

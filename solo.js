@@ -109,7 +109,7 @@ window.Solo=(()=>{
   const changed=()=>run?.onChange();
   function open(){
     const it=item();
-    forget(run);run.tries=0;run.result=null;run.hint='';run.phase=it.sl?'recall':it.check?'check':'word';
+    forget(run);run.tries=0;run.result=null;run.hint=run.why='';run.phase=it.sl?'recall':it.check?'check':'word';
     present();
   }
   // Nothing has been heard yet in these two phases. Later ones start with the model.
@@ -156,7 +156,9 @@ window.Solo=(()=>{
       changed();return;
     }
     r.allowed=true;r.tries++;
-    r.result=r.phase==='recall'?window.Words.judge(it.i,heard):judge(it,r.phase,heard,answer.sound);
+    r.result=it.sl?window.Words.judge(it.i,heard):judge(it,r.phase,heard,answer.sound);
+    // The first try at a sentence is what progress is measured by.
+    if(r.phase==='recall'&&r.tries===1&&!it.again)window.Progress?.practice(r.result.ok,r.result.errors);
     forget(r);
     if(answer.own){if(r.result.ok||it.sl)URL.revokeObjectURL(answer.own);else r.own=answer.own;}
     if(r.phase==='recall'&&r.result.ok){
@@ -173,17 +175,17 @@ window.Solo=(()=>{
     if(stale())return;
     if(r.phase==='recall'){
       if(r.tries>1)return miss();
-      help();
+      help(r.result.hint);
     }else if(r.phase==='model'){if(r.result.ok||r.tries>1)later();else present();}
     else if(r.result.ok||r.tries>=3)advance();
     else if(r.phase==='check'){r.phase='word';r.tries=0;present();}
     else present();
   }
   function forget(r){if(r.own)URL.revokeObjectURL(r.own);r.own='';r.playing='';}
-  // One more chance with the first letters before the model.
-  function help(){run.hint=window.Words.hint(item().i);present();}
+  // One more chance before the model: the first letters of the word, or the name of the mistake.
+  function help(text){run.hint=text||'Namig: '+window.Words.hint(item().i);present();}
   function miss(){
-    const it=item();
+    const it=item();run.why=run.result?.why||'';
     if(!it.again){window.Words.grade(it.i,0);run.tested++;if(it.fresh)run.learned++;}
     run.phase='model';run.tries=0;run.hint='';run.result=null;present();
   }
@@ -194,11 +196,11 @@ window.Solo=(()=>{
     move();
   }
   function judge(it,phase,heard,sound){
-    const target=phase==='model'?bare(it.de):phase==='sentence'?it.sentence:it.word,gaps=window.Drill.gaps,whole=phase==='sentence'||phase==='model';
+    const target=phase==='sentence'?it.sentence:it.word,gaps=window.Drill.gaps,whole=phase==='sentence';
     const fits=text=>!whole&&it.forms?it.forms.test(clean(text)):gaps(target,text).length<=(whole&&target.split(' ').length>4?1:0);
     // A measured sound outweighs the spelling: recognition likes to repair what it heard.
     if(sound&&!sound.ok)return {ok:false,near:fits(heard[0]),slip:sound.slip,other:!!sound.other,sound:true,heard:heard[0],pairs:[]};
-    const ok=fits(heard[0])||!!sound?.ok||phase==='model'&&heard.some(fits);
+    const ok=fits(heard[0])||!!sound?.ok;
     // The right word among the lower guesses means: close, but not yet clear.
     const missed=ok?[]:gaps(target,heard[0]);
     // A completely different sentence has no differences worth listing.
@@ -239,12 +241,12 @@ window.Solo=(()=>{
     if(!run)return null;
     const {phase,state,result}=run,it=item(),ask=asking(run),base={phase,state,ask,result,playing:run.playing||'',left:run.items.length-run.at,tested:run.tested,first:run.first,learned:run.learned};
     if(!it)return {...base,left:0,line:'',meaning:'',hint:''};
-    if(it.sl)return {...base,ahead:it.ahead,line:ask?it.sl:it.de,meaning:ask?'':bare(it.sl),
-      hint:phase==='recall'?run.hint?'Namig: '+run.hint:'Povej po nemško.'+(run.at?'':' Če ne veš, tapni oko.'):it.word+' · '+it.meaning};
+    if(it.sl)return {...base,ahead:it.ahead,why:phase==='model'?run.why:'',line:ask?it.sl:it.de,meaning:ask?'':bare(it.sl),
+      hint:phase==='recall'?run.hint||'Povej cel stavek po nemško.'+(run.at?'':' Če ne veš, tapni oko.'):it.word+' · '+it.meaning};
     return {...base,line:phase==='check'?'»'+it.meaning+'«':phase==='sentence'?it.sentence:it.word,
       meaning:phase==='check'?'Povej po nemško.':phase==='sentence'?it.line:it.meaning,
       hint:phase==='word'?it.hint||'Poslušaj in ponovi v svojem tempu.':''};
   }
   const active=()=>!!run;
-  return {begin,stop,act,skip,replay,view,active,judge,voice,use:e=>{engine={...engine,...e};},available:()=>!!(synth&&(Recognition||home))};
+  return {begin,stop,act,skip,replay,view,active,judge,voice,say,hush,hear:(...a)=>engine.hear(...a),finish:()=>finishHearing(),auto:()=>engine.auto,use:e=>{engine={...engine,...e};},available:()=>!!(synth&&(Recognition||home))};
 })();

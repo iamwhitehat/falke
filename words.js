@@ -37,7 +37,10 @@ window.Words=(()=>{
     try{localStorage.removeItem(key);temporary=false;}catch{temporary=true;}
   }
   const row=(d,i)=>d.words[list[i][0]];
-  const unseen=d=>all.filter(i=>!row(d,i));
+  // The order of learning. The side-clause sentences stand at the end of the list and come up one by one from early on.
+  const main=1000,path=[];
+  for(let i=0,extra=main;i<Math.min(main,all.length);i++){path.push(i);if(i%8===7&&extra<all.length)path.push(extra++);}
+  const unseen=d=>path.filter(i=>!row(d,i));
   const waiting=(d,day)=>all.filter(i=>row(d,i)?.[0]&&row(d,i)[0]<=day);
   function set(d,i,steps){
     const old=row(d,i)||[0,0,0,0],n=Math.min(steps,intervals.length);
@@ -66,43 +69,21 @@ window.Words=(()=>{
     while(due.length||fresh.length)order.push(fresh.length&&due.length/fresh.length<=order.length%3?fresh.shift():(due.shift()??fresh.shift()));
     return [...ahead,...order].map(i=>({i,word:list[i][0],meaning:list[i][1],de:list[i][2],sl:list[i][3],fresh:!row(d,i),ahead:ahead.includes(i),again:0}));
   }
-  const clean=text=>(text.normalize('NFC').toLowerCase().replace(/€/g,' euro ').replace(/%/g,' prozent ').replace(/(\d)\.(?=\d{3}\b)/g,'$1').match(/[\p{L}\d]+/gu)||[]);
-  // Recognition writes some words in its own way. Tested on the cleaned transcript.
-  const spelled={'halb':/\bhalb|\b\d{1,2} 30\b/,'das Viertel':/viertel|\b\d{1,2} 15\b/,'die Uhr':/\buhr\b|\b\d{1,2} 00\b/,'eins':/\beins?\b|\b1\b/,
-    'der erste':/\berste|\b1\b/,'der zweite':/\bzweite|\b2\b/,'der Lkw':/\blkw|l k w|lastwagen/,'die E-Mail':/mail\b/,'die e-card':/\b[ei] ?[ck]art?d?\b|chipkarte/,
-    'der FI-Schalter':/\b(?:f ?i|vi) ?schalter|fehlerstrom/,'der Bub':/\bbu[bp]/,'kriegen':/\bkrieg/,'in der Früh':/\bfrüh/,'das Sackerl':/\bs[aä]c?kerl/};
-  // Endings may differ, a different word may not: Kollege is not Kollegin and unser is not unter.
-  function alike(want,got){
-    const {plain,distance}=window.Drill,a=plain(want),b=plain(got),size=Math.max(a.length,b.length);
-    if(a===b)return true;
-    if(/\d/.test(a+b)||Math.min(a.length,b.length)<4||a==='nichts')return false;
-    if(size<6)return b.startsWith(a)&&/^(?:e[nrsm]?|n|s|s?t)$/.test(b.slice(a.length))||a.startsWith(b)&&/^(?:en?|n|s)$/.test(a.slice(b.length));
-    return a.slice(0,3)===b.slice(0,3)&&distance(a,b)<=(size>8?2:1);
-  }
-  // Replaced words in an otherwise matching sentence, such as »die« for »der«. A freer sentence is not compared.
-  function differ(model,said){
-    const a=clean(model),b=clean(said),same=(x,y)=>window.Drill.plain(x)===window.Drill.plain(y);
-    if(a.length!==b.length||a.length<3)return [];
-    const pairs=a.map((w,k)=>[w,b[k]]).filter(([w,g])=>!same(w,g));
-    return pairs.length<=Math.max(1,a.length*.34)?pairs.map(([w,g])=>[model.match(/[\p{L}\d]+/gu).find(x=>x.toLowerCase()===w)||w,g]).slice(0,2):[];
-  }
-  // The word itself counts, in any form. The rest of the sentence is shown as a difference and never blocks.
+  const clean=text=>(text.normalize('NFC').toLowerCase().match(/[\p{L}\d]+/gu)||[]);
+  // The whole sentence has to be right: words, articles, endings and order. A missing word gets its first letters,
+  // any other mistake is only named, so that the learner can correct it alone.
   function judge(i,heard){
-    const [head,,de]=list[i],wants=[...de.matchAll(/\*([^*]+)\*/g)].map(m=>clean(m[1])).flat();
-    const lemma=clean(head.replace(/^(?:der|die|das|sich) /,'')),stem=lemma.length===1&&/^[a-zäöüß]{4,}n$/.test(lemma[0])?lemma[0].replace(/e?n$/,''):'';
-    const test=text=>{
-      const got=clean(text),pairs=got.concat(got.slice(1).map((w,k)=>got[k]+w)),has=w=>pairs.some(g=>alike(w,g));
-      return !!spelled[head]?.test(got.join(' '))||wants.every(has)||lemma.length<3&&lemma.every(has)||stem.length>3&&pairs.some(g=>g.startsWith(stem)||g.startsWith('ge'+stem));
-    };
-    const at=heard.findIndex(test),said=heard[Math.max(at,0)]||'';
-    return {ok:at>=0,near:at<0&&window.Drill.gaps(wants.join(' '),said).some(([,got])=>got),heard:said,pairs:at<0?[]:differ(bare(de),said)};
+    const g=window.Grammar,r=g.check(list[i][2],heard),e=r.errors[0];
+    return {ok:r.ok,heard:r.heard,errors:r.errors.map(x=>({t:x.t,how:x.how})),target:r.target,
+      pairs:r.notes.filter(n=>n.got).map(n=>[n.want,n.got]).slice(0,2),
+      hint:!e?'':r.target?g.hint(e):'Namig: '+hint(i),why:!e?'':g.why(e)};
   }
   // First letters with the article, so the gender is part of what is recalled.
   function hint(i){
     const [,article='',word]=/^(?:(der|die|das|sich) )?(.+)$/.exec(list[i][0]);
     return (article?article+' ':'')+word.slice(0,word.length>6?3:word.length>3?2:1)+'…';
   }
-  // Conversation. A listed word used before Markus said it counts as known or, when it was due, as a success.
+  // Conversation. A due word counts as a success when the learner uses it before Markus does and the reply is not corrected.
   let call=null,last=[];
   const forms=new Map();
   list.forEach(([head,,de],i)=>{
@@ -110,21 +91,20 @@ window.Words=(()=>{
     for(const w of [word.length===1&&word[0],marked.length===1&&clean(marked[0][1]).length===1&&clean(marked[0][1])[0]])
       if(w&&!forms.has(w))forms.set(w,i);
   });
-  function begin(){call={models:[],used:new Set()};}
+  function begin(){call={models:[],used:new Set(),open:[]};}
   function end(){if(call)last=[...call.used].map(i=>list[i][0].replace(/^(?:der|die|das) /,''));call=null;}
-  function agent(line){if(call)call.models=[new Set(clean(line)),...call.models].slice(0,4);}
+  function agent(line,corrected=false){
+    if(!call)return;
+    if(call.open.length&&!corrected){const d=read();for(const i of call.open)if(row(d,i)){set(d,i,row(d,i)[1]+1);call.used.add(i);}save(d);}
+    call.open=[];call.models=[new Set(clean(line)),...call.models].slice(0,4);
+  }
   function user(line){
     if(!call)return;
-    const d=read(),day=today();let changed=false;
+    const d=read(),day=today();
     for(const w of new Set(clean(line))){
-      const i=forms.get(w);
-      if(i===undefined||call.used.has(i)||call.models.some(m=>m.has(w)))continue;
-      const old=row(d,i);
-      if(old&&(!old[0]||old[0]>day))continue;
-      set(d,i,old?old[1]+1:sure);changed=true;
-      if(old||w.length>4)call.used.add(i);
+      const i=forms.get(w),old=i===undefined?null:row(d,i);
+      if(old?.[0]&&old[0]<=day&&!call.used.has(i)&&!call.open.includes(i)&&!call.models.some(m=>m.has(w)))call.open.push(i);
     }
-    if(changed)save(d);
   }
   // Markus had to correct this word. It is asked in its sentence again today.
   function again(word){

@@ -37,7 +37,7 @@ window.Mentor=(()=>{
   const indices=skills.slice(1).map((_,i)=>i+1);
   const slots=Object.fromEntries(indices.flatMap(i=>['due','round','since','fact','attempt'].map(k=>[k+i,0])));
   const blank=()=>({...slots,turns:0,sessions:0,pace:0,extended:0,questions:0,reasons:0,conditions:0,
-    contrasts:0,changed:0,slowed:0,skill:0,noted:0,weekday:0,areas:0,proof:0,atLevel:0});
+    contrasts:0,changed:0,slowed:0,skill:0,noted:0,weekday:0,areas:0,proof:0,atLevel:0,placed:0});
   let memory=blank(),temporary=false,call=null;
   const queue=d=>indices.filter(i=>d['due'+i]>0).sort((a,b)=>d['due'+a]-d['due'+b]||d['since'+a]-d['since'+b]);
   function choose(d){
@@ -76,7 +76,7 @@ window.Mentor=(()=>{
       }
       if(clean.pace>=levels.length||clean.skill>=skills.length||clean.weekday>=weekdays.length||clean.slowed>2||
          clean.sessions>clean.turns||clean.changed>clean.turns||clean.noted>clean.turns||
-         clean.pace>0&&!hasEvidence(clean,clean.pace-1))return memory=blank();
+         clean.placed>levels.length||clean.pace>0&&clean.pace>=clean.placed&&!hasEvidence(clean,clean.pace-1))return memory=blank();
       // Bring the previous single target forward without discarding earlier counters.
       if(clean.skill&&!clean['due'+clean.skill]){
         clean['due'+clean.skill]=today();
@@ -264,6 +264,11 @@ window.Mentor=(()=>{
     // area: index of the detail Markus asked for and the learner supplied without a model, or -1.
     return {update,counted:true,area:target&&suspect<1?expected-1:-1};
   }
+  // The monthly test sets the pace directly. Evidence from calls takes over from there.
+  function place(level){
+    const d=read(),n=Math.max(0,Math.min(levels.length-1,level));
+    Object.assign(d,{pace:n,placed:n+1,changed:d.turns,atLevel:d.proof,slowed:0});save(d);
+  }
   const pace=()=>read().pace,areas=targets.map(t=>t[0]),lines=()=>prompts.slice(1).flat();
-  return {begin,user,agent,profile,context,reset,end,reviewTask,pace,areas,lines};
+  return {begin,user,agent,profile,context,reset,end,reviewTask,pace,place,areas,lines};
 })();

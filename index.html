@@ -10,21 +10,25 @@
   <meta name="agent" content="">
   <title>Markus · Falke</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="studio.css?v=7">
+  <link rel="stylesheet" href="studio.css?v=8">
   <script defer src="eleven.js"></script>
-  <script defer src="course.js?v=6"></script>
-  <script defer src="mentor.js?v=6"></script>
+  <script defer src="course.js?v=7"></script>
+  <script defer src="mentor.js?v=7"></script>
   <script defer src="drill.js?v=8"></script>
-  <script defer src="lexicon.js?v=1"></script>
-  <script defer src="words.js?v=1"></script>
-  <script defer src="clips.js?v=1"></script>
+  <script defer src="lexicon.js?v=2"></script>
+  <script defer src="tasks.js?v=1"></script>
+  <script defer src="grammar.js?v=1"></script>
+  <script defer src="words.js?v=2"></script>
+  <script defer src="clips.js?v=2"></script>
   <script defer src="car.js?v=1"></script>
+  <script defer src="progress.js?v=1"></script>
+  <script defer src="exam.js?v=1"></script>
   <script defer src="journal.js?v=6"></script>
-  <script defer src="solo.js?v=10"></script>
+  <script defer src="solo.js?v=11"></script>
   <script defer src="link.js?v=6"></script>
   <script defer src="lessons.js"></script>
   <script defer src="sphere.js?v=4"></script>
-  <script defer src="studio.js?v=9"></script>
+  <script defer src="studio.js?v=10"></script>
 </head>
 <body>
   <main>
@@ -48,6 +52,7 @@
           <li><svg viewBox="0 0 24 24"><path d="M5 12h14m-5.5-5.5L19 12l-5.5 5.5"/></svg><span id="next"></span></li>
         </ul>
         <div class="choices"><button id="swap" hidden>Druga vaja</button><button id="alone" hidden>Vadi zastonj<span id="due"></span></button><button id="drive" hidden>V avtu</button></div>
+        <div id="options" hidden><button></button><button></button><button></button><button></button></div>
         <div id="reply" lang="de" hidden></div>
         <div id="message" role="alert" hidden></div>
         <input id="unlock" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Prilepi zasebno povezavo" aria-label="Zasebna povezava do Markusa" hidden>
@@ -73,6 +78,18 @@
   <dialog id="settings" aria-labelledby="heading">
     <div class="head"><h2 id="heading">Moj napredek</h2><button id="close" class="round" aria-label="Zapri"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
     <div class="stats"><div><b id="pace"></b>Tempo vaje</div><div><b id="count"></b>Pogovori</div><div><b id="turns"></b>Odgovori</div></div>
+    <section id="examCard">
+      <h3>Preizkus znanja</h3>
+      <p id="examText"></p>
+      <div id="examBars" class="bars"></div>
+      <div id="examHistory"></div>
+      <button id="examStart" class="pill">Začni preizkus</button>
+    </section>
+    <section id="mistakes" hidden>
+      <h3>Moje napake</h3>
+      <div id="mistakeBars" class="bars"></div>
+      <p id="mistakeText" class="note"></p>
+    </section>
     <figure id="trend" hidden>
       <figcaption><b id="week"></b> <span id="weekNote"></span></figcaption>
       <div id="bars"></div>
@@ -116,8 +133,12 @@
       <p>Ko te Markus popravi, se na zaslonu pokaže razlika med vzorcem in prepisom. Beseda gre v »Vadi zastonj«, kjer jo vadiš brez klica. Vadiš lahko tudi besedo, ki jo tapneš v podnapisih.</p>
     </details>
     <details><summary>Vadba brez kreditov</summary>
-      <p>»Vadi zastonj« ti pokaže slovenski stavek, ti ga poveš po nemško. Česar ne veš, se vrne čez nekaj stavkov, nato jutri in potem vse redkeje. Kar znaš, se oglasi šele čez dva tedna ali več. Šteje označena beseda v katerikoli obliki. Besede, ki jih v klicu uporabiš sam, se štejejo same.</p>
+      <p>»Vadi zastonj« ti pokaže slovenski stavek, ti ga cel poveš po nemško. Štejejo vse besede, členi, končnice, predlogi in besedni red. Ob napaki izveš, kaj ni prav, in poskusiš še enkrat. Potem slišiš pravilen stavek s pravilom. Vrne se čez nekaj stavkov, jutri in potem vse redkeje. »Ein« namesto »der« in drugačen začetek stavka sta dovoljena, če sta pravilna.</p>
       <p>»V avtu« predvaja iste stavke brez mikrofona: slovensko, premor za tvoj odgovor, nato nemško. Gumb za naprej na volanu pomeni »to že znam«, gumb za nazaj stavek ponovi. Slišane nove besede te potem počakajo v vadbi.</p>
+    </details>
+    <details><summary>Kako meriva napredek</summary>
+      <p>Preizkus ima tri dele: ponavljanje vse daljših stavkov, prevajanje v nemščino in razumevanje posnetkov. Vsak mesec dobiš nove, enako težke naloge. Razlika do 5 točk je lahko naključje. Stopnja pove, do katere skupine stavkov odgovarjaš pravilno vsaj v 60 odstotkih. To ni uradna ocena.</p>
+      <p>Napake se štejejo iz vadbe in iz Markusovih popravkov v klicih. Stavki se ne shranijo, samo števila.</p>
     </details>
     <details><summary>Podnapisi in spomin</summary>
       <p id="captionInfo"></p>

@@ -5,8 +5,8 @@
   const warn=message=>{text('message',message);$('message').hidden=!message;};
   const home=location.hostname==='127.0.0.1';
   let state='off';
-  const {MarkusLink:link,Mentor:mentor,Course:course,Drill:drill,Journal:journal,Solo:solo,Words:words,Clips:clips,Car:car}=window;
-  if(!link||!mentor||!course||!drill||!journal||!solo||!words||!clips||!car){
+  const {MarkusLink:link,Mentor:mentor,Course:course,Drill:drill,Journal:journal,Solo:solo,Words:words,Clips:clips,Car:car,Progress:progress,Exam:exam}=window;
+  if(!link||!mentor||!course||!drill||!journal||!solo||!words||!clips||!car||!progress||!exam||!window.Grammar||!window.FALKE_TASKS){
     // A stale server or cache can miss one file. Say so instead of leaving a dead button.
     $('connect').disabled=true;
     text('status','Aplikacija se ni naložila v celoti');
@@ -37,7 +37,7 @@
   const write=(k,v)=>{try{localStorage.setItem('graz.studio.'+k,v);}catch{}};
   let road=read('road','0')==='1',cc=read('cc','1')==='1';
   let mode='listening',muted=false,talked=false,last='',response='',translation='',ticket=0,wake,translator;
-  let previousNotice=-8,previousPass=-8,reply='',turn=0,waiting=false,waitTimer,summary=null,callStart=0,lastCall='',farewell='';
+  let previousNotice=-8,previousPass=-8,reply='',fresh='',turn=0,waiting=false,waitTimer,summary=null,callStart=0,lastCall='',farewell='';
   let ears,floor=0,loud=0,quietUntil=0,tick=0,modeAt=0,heardAt=0;
   const seen=new Set();
   // Measured on this agent on 19 December 2026 with DeepSeek Flash 4.1. About 400 of it is connection time, whoever is speaking.
@@ -143,7 +143,7 @@
   function paintProfile(){
     const p=mentor.profile(),d=drill.profile(),prefs=course.preferences(),s=course.scene(),idle=state==='off';
     text('pace',p.level);text('count',p.sessions);text('turns',p.turns);text('explain',p.explanation);
-    paintTrend();paintWords();
+    paintMeasure();paintTrend();paintWords();
     const known=journal.known(),times=(n,days)=>n+'× samostojno'+(days>1?' v '+days+' dneh':'');
     fillList('known',[...known.filter(a=>a.firm).map(a=>[mentor.areas[a.area],times(a.times,a.days)]),
       ...d.firm.map(w=>['Beseda »'+w+'«','razumljiva tudi čez mesec dni'])],'Sem pride, kar vsaj trikrat poveš brez vzora, v najmanj dveh dneh.');
@@ -170,7 +170,10 @@
     document.body.dataset.drill=String(!!step||!!fix);
     document.body.dataset.view=idle&&summary&&!road?'summary':state;
     window.FalkeOrb?.change(phase,road);
-    text('level',mentor.profile().level);
+    // The badge shows a measured level only. Once a month it asks for the test.
+    const tested=progress.exams().at(-1),ready=!locked&&exam.available()&&!progress.next().days;
+    text('level',tested?.level>=0?progress.levels[tested.level]:'');
+    $('profile').dataset.due=String(ready);$('profile').querySelector('span').textContent=ready?'Izmeri znanje':'Napredek';
     $('subtitle').lang=on?'de-AT':'sl';
     $('road').setAttribute('aria-pressed',String(road));$('cc').setAttribute('aria-pressed',String(visible));
     $('mute').setAttribute('aria-pressed',String(muted));
@@ -188,7 +191,8 @@
     text('place',playing?'kot '+scene.who:'Graz');text('role',playing?', '+scene.role:'');
     if(on)text('status',muted?'Mikrofon je izklopljen':fix&&!speaking&&!waiting?'Ponovi za Markusom':step?'Izgovor '+step+' od 2 · '+(yours?'ponovi na glas':waiting?'čakam …':'poslušaj'):
       waiting?'Čakam na odgovor …':speaking?'Markus govori':'Markus posluša');
-    delete document.body.dataset.ride;document.body.dataset.ask='false';
+    delete document.body.dataset.ride;document.body.dataset.plain='false';document.body.dataset.ask=document.body.dataset.options='false';$('options').hidden=true;
+    if(idle&&exam.active())return paintExam();
     if(idle&&car.active())return paintCar();
     if(idle&&solo.active())return paintSolo();
     $('connect').hidden=false;
@@ -228,16 +232,17 @@
   }
   // Practice and the drive use the same screen. There is no call behind either of them.
   function quietScreen(phase,ask){
-    Object.assign(document.body.dataset,{state:'solo',view:'solo',drill:'true',road:'false',mode:phase,ask:String(ask)});
+    Object.assign(document.body.dataset,{state:'solo',view:'solo',drill:'true',road:'false',mode:phase,ask:String(ask),plain:'false'});
     window.FalkeOrb?.change(phase,false);
     paintSummary(false);text('mission','');text('place','Graz');text('role','');warn('');
-    for(const id of ['swap','alone','drive','road','cc','mute','slow'])$(id).hidden=true;
+    for(const id of ['swap','alone','drive','road','cc','mute','slow','options'])$(id).hidden=true;
     $('say').hidden=$('say').disabled=$('connect').hidden=false;$('say').setAttribute('aria-pressed','false');
   }
   function name(id,label){$(id).setAttribute('aria-label',label);$(id).title=label;}
   function paintSolo(){
     const v=solo.view(),done=v.state==='done',r=v.result,answer=v.phase==='answer';
     quietScreen(v.state==='say'||answer?'speaking':v.state==='listen'?'listening':'idle',v.ask);
+    document.body.dataset.plain=String(done);
     for(const id of ['replay','skip'])$(id).hidden=done;
     name('replay',v.ask?'Pokaži odgovor':'Poslušaj še enkrat');name('skip','Naslednja');
     $('say').querySelector('span').textContent='Končaj vajo';
@@ -246,7 +251,7 @@
     $('subtitle').lang=v.ask||done?'sl':'de-AT';
     if(done){
       const {tomorrow}=words.profile();
-      text('subtitle',v.tested?'Takoj si povedal '+v.first+' od '+v.tested+'.':'Za danes je vse utrjeno.');
+      text('subtitle',v.tested?'Takoj pravilno: '+v.first+' od '+v.tested+'.':'Za danes je vse utrjeno.');
       text('subtext',[v.learned?'Na novo se učiš: '+v.learned+'.':'',tomorrow?'Jutri na vrsti: '+tomorrow+'.':'','Zdaj besede uporabi v pogovoru.'].filter(Boolean).join(' '));
     }else{
       marked('subtitle',v.line);
@@ -255,13 +260,68 @@
     const trouble={silence:'Nisem slišal odgovora. Tapni in povej na glas.',blocked:'Mikrofon je blokiran. Dovoli ga v brskalniku.',network:'Prepoznava govora ni dosegljiva. Poskusi znova.',unsupported:'Ta brskalnik ne prepozna govora. Poslušaj in ponovi sam.'};
     const pairs=list=>list.map(([want,got])=>'»'+got+'« → »'+want+'«').join('   ');
     text('reply',done||!r?'':r.error?trouble[r.error]:
-      r.ok?r.sound?'Zvok se ujema z vzorcem.':answer?r.pairs.length?'Vzorec: '+pairs(r.pairs):'Pravilno.':'Razumljivo.':
+      r.ok?r.sound?'Zvok se ujema z vzorcem.':answer?'Pravilno.'+(r.pairs.length?' V vzorcu je »'+r.pairs[0][0]+'«.':''):v.phase==='model'?'Pravilno.':'Razumljivo.':
+      r.errors?v.phase==='model'?r.hint||r.why:'Slišano: »'+r.heard+'«':
       r.sound?(r.slip?'Slišim: '+r.slip+'.':r.other?'To zveni kot druga beseda.':'Še ni dovolj podobno vzorcu.'):
       (r.near?'Skoraj. ':'')+(r.pairs.length?pairs(r.pairs):'Slišano: »'+r.heard+'«'));
-    $('reply').hidden=!$('reply').textContent;$('reply').lang='sl';$('reply').dataset.gap=String(!!r&&(!r.ok||!!r.pairs?.length));
+    // The rule stays in sight while the right sentence is repeated.
+    if(v.why&&(!r||!r.ok&&!r.error))text('reply',v.why);
+    $('reply').hidden=!$('reply').textContent;$('reply').lang='sl';$('reply').dataset.gap=String(!!r&&!r.ok||!!v.why&&!r?.ok);
     $('connect').disabled=v.state==='say'||v.state==='shown';
     $('connect').querySelector('span').textContent=done?'Še ena vaja':answer?'Poslušaj …':{say:v.playing?'To si ti …':'Poslušaj …',listen:'Poslušam …',shown:'Preverjam …'}[v.state]||'Povej';
     text('privacy',home?'Brez klica in kreditov. Zvok ostane na tem računalniku.':'Brez klica in kreditov. Tvoj govor prepozna brskalnik.');
+  }
+  const examParts=['Poslušaj in ponovi','Povej po nemško','Poslušaj in izberi'],examHelp=[
+    'Vsak stavek slišiš enkrat, nato ga ponovi čim natančneje. Stavki so vse daljši. Prav je, da na koncu ne gre več.',
+    'Vidiš slovenski stavek. Povej ga po nemško, imaš en poskus.','Slišiš kratko sporočilo ali pogovor in izbereš odgovor. Poslušaš lahko dvakrat.'];
+  const examLine=r=>'Ponavljanje '+r.parts[0]+' · stavki '+r.parts[1]+' · poslušanje '+r.parts[2];
+  const examLevel=r=>r.level<0?'Stavke stopnje A1 poveš pravilno v '+r.by[0]+' %.':'Stavke stopnje '+progress.levels[r.level]+' poveš pravilno v '+r.by[r.level]+' %'+(r.level<3?', '+progress.levels[r.level+1]+' v '+r.by[r.level+1]+' %.':'.');
+  function paintExam(){
+    const v=exam.view(),done=v.state==='done',intro=v.state==='intro',r=v.result;
+    quietScreen(v.state==='play'?'speaking':v.state==='listen'?'listening':'idle',false);
+    Object.assign(document.body.dataset,{options:String(!!v.options),plain:String(intro||done)});
+    $('say').querySelector('span').textContent='Prekini';$('say').hidden=done;
+    name('replay','Poslušaj še enkrat');name('skip','Ne vem');
+    $('replay').hidden=!v.options||!v.again;$('replay').disabled=v.state==='play';
+    $('skip').hidden=!/^(?:ready|listen|choose)$/.test(v.state);
+    text('status',done?'Preizkus je končan':'Preizkus · '+(v.part+1)+'. del od 3'+(intro?'':' · še '+v.left));
+    $('subtitle').lang='sl';
+    text('subtitle',done?r.total+' od 100':intro?examParts[v.part]:v.part?v.line:v.state==='play'?'Poslušaj …':'Zdaj ponovi.');
+    text('subtext',done?examLine(r)+'.\n'+examLevel(r):intro?examHelp[v.part]:v.part===1?'Povej po nemško. Če ne veš, pojdi naprej.':'');
+    $('options').hidden=!v.options;
+    if(v.options)[...$('options').children].forEach((b,k)=>{b.textContent=v.options[k];});
+    const worst=done?r.errors.map((n,k)=>[n,window.Grammar.names[window.Grammar.kinds[k]]]).filter(([n])=>n).sort((a,b)=>b[0]-a[0]).slice(0,2):[];
+    text('reply',v.trouble||(done?(r.before?'Zadnjič '+r.before.total+'. ':'To je tvoje izhodišče. ')+(worst.length?'Največ napak: '+worst.map(([n,w])=>w.toLowerCase()+' '+n).join(', ')+'.':''):''));
+    $('reply').hidden=!$('reply').textContent;$('reply').lang='sl';$('reply').dataset.gap=String(!!v.trouble);
+    $('connect').hidden=!!v.options;$('connect').disabled=v.state==='play'||v.state==='check';
+    $('connect').querySelector('span').textContent={intro:'Začni',play:'Poslušaj …',ready:'Povej',listen:'Poslušam …',check:'Preverjam …',stuck:'Poskusi znova',done:'Zaključi'}[v.state]||'';
+    text('privacy',done?'Naslednji preizkus z novimi nalogami čez 30 dni.':'Brez klica in kreditov. Med preizkusom ni popravkov.');
+  }
+  function paintBars(id,rows){
+    $(id).replaceChildren(...rows.map(([label,value,part,note])=>{
+      const row=document.createElement('div'),make=(tag,content)=>{const e=document.createElement(tag);if(content!==undefined)e.textContent=content;return e;};
+      const track=make('i'),fill=make('u');fill.style.width=Math.round(part*100)+'%';track.append(fill);
+      row.append(make('span',label),track,make('b',value),make('small',note||''));return row;
+    }));
+  }
+  function paintMeasure(){
+    const all=progress.exams(),last=all.at(-1),before=all.at(-2),next=progress.next(),m=progress.mistakes(),idle=state==='off';
+    $('examCard').hidden=locked;
+    if(last){
+      const bold=document.createElement('b');bold.textContent=last.total+' od 100';
+      const change=before?last.total-before.total:0;
+      $('examText').replaceChildren(bold,(before?'  '+(change>0?'+':'')+change+' od prejšnjega':'  izhodišče')+'\n'+examLevel(last)+(next.days?' Naslednji čez '+count(next.days,'dan','dneva','dni','dni')+'.':''));
+    }else text('examText','Izmeri, kje si. Traja približno 10 minut in ne porabi kreditov. Čez mesec dni ponoviš z novimi nalogami in vidiš razliko.');
+    paintBars('examBars',last?['Ponavljanje','Stavki','Poslušanje'].map((label,k)=>[label,last.parts[k],last.parts[k]/100,before?'prej '+before.parts[k]:'']):[]);
+    $('examHistory').replaceChildren(...(all.length>2?all.slice(-8):[]).map(e=>{
+      const col=document.createElement('div'),n=document.createElement('b'),bar=document.createElement('i');
+      n.textContent=e.total;bar.style.height=Math.max(3,e.total*.7)+'px';col.append(n,bar,dayName(e.day,{day:'numeric',month:'numeric'}));return col;
+    }));
+    $('examStart').hidden=!idle||!exam.available()||next.days>0;
+    $('mistakes').hidden=m.all<5;
+    const top=Math.max(1,...m.list.map(x=>x.rate));
+    paintBars('mistakeBars',m.list.map(x=>[x.name,x.rate,x.rate/top,x.before===null?'':'prej '+x.before]));
+    text('mistakeText','Na 100 stavkov v vadbi in klicih, zadnjih 30 dni.'+(m.share===null?'':' V vadbi takoj pravilno: '+m.share+' %'+(m.shareBefore===null?'':', prej '+m.shareBefore+' %')+'.')+(m.length?' Povprečen odgovor v klicu: '+m.length.toLocaleString('sl')+' besede.':''));
   }
   const steps={review:'Ponovitev',new:'Novi stavki',recall:'Zdaj ti',last:'Za konec še vse skupaj'};
   function paintCar(){
@@ -283,7 +343,7 @@
   // Back to the start screen, with what was just done in one line.
   function leave(){
     const ride=car.active()?car.stop():null,v=solo.view();
-    solo.stop();
+    solo.stop();exam.stop();
     text('status',ride?.fresh||ride?.review?'V avtu: '+[ride.fresh&&ride.fresh+' novih',ride.review&&ride.review+' ponovljenih'].filter(Boolean).join(', ')+' stavkov':
       v?.tested?'Vadba: '+v.first+' od '+v.tested+' takoj':'Pripravljen na pogovor');
     paint();
@@ -379,13 +439,14 @@
       }else{
         const stage=repeat?'':course.heard(line,true),result=repeat?{}:mentor.user(line);
         journal.add(result);
-        if(!repeat)words.user(line);else if(!repeat.ok)for(const p of repeat.pairs)words.again(p.want);
+        if(!repeat){words.user(line);progress.reply(line);fresh=line;}else if(!repeat.ok)for(const p of repeat.pairs)words.again(p.want);
         const notes=[result.update,stage,repeat?'':drill.notice(line,road)].filter(Boolean).join(' ');
         if(notes)link.update(notes);
       }
     }else{
       const practising=drill.active();
-      words.agent(line);awaitReply(false);turn++;last=line;response='';
+      const model=practising?'':drill.modelIn(line);
+      words.agent(line,!!model);awaitReply(false);turn++;last=line;response='';
       // "Are you still there?" is not part of the scene and changes nothing in it.
       if(/(?:bist du|sind sie) (?:noch )?(?:da|dran)\b|hörst du mich|hören sie mich/iu.test(line)){translate();paint();return;}
       if(drill.agent(line)){
@@ -395,11 +456,13 @@
         if(practising)link.update(drill.context());
         course.heard(line);mentor.agent(line);
         // Sometimes he "corrects" a sentence that was right. Cut that short instead of paying for a useless repetition.
-        const model=drill.modelIn(line);
         if(model&&reply&&turn-previousPass>1&&plain(model).split(' ').length===plain(reply).split(' ').length&&!drill.gaps(model,reply).length){
           previousPass=turn;
           if(link.send('Falke · Übungsstart. Mein Satz war schon richtig. Lass ihn mich nicht wiederholen. Reagiere in deiner Rolle darauf und stelle gleich die nächste Frage.')){awaitReply(true);paint();return;}
         }
+        // His first correction of a reply tells what kind of mistake it was.
+        if(model&&fresh)progress.corrected(model,fresh);
+        fresh='';
         const stale=/^(?:sehr gut|perfekt|super|guter versuch)|(?:möchtest du|wollen wir|willst du|sollen wir) (?:noch |jetzt )?(?:weiter|üben|eine runde)|machen wir weiter\?/iu.test(line);
         if((stale&&turn-previousNotice>=4)||(course.job.test(line)&&turn<=3)){
           if(link.update('React only to my answer. Move to a concrete event in the practice plan. Skip praise, occupation questions and invitations to continue.'))previousNotice=turn;
@@ -422,9 +485,10 @@
   }
   $('connect').onclick=()=>{
     if(link.active()){link.stop();return;}
+    if(exam.active()){if(exam.view().state==='done')leave();else exam.act();return;}
     if(car.active()){if(car.view().state==='done')leave();else car.toggle();return;}
     if(solo.active()){if(solo.view().state==='done')solo.begin(paint);else solo.act();return;}
-    seen.clear();last=response=reply=translation='';turn=0;previousNotice=previousPass=-8;muted=talked=false;mode='listening';farewell='';
+    seen.clear();last=response=reply=fresh=translation='';turn=0;previousNotice=previousPass=-8;muted=talked=false;mode='listening';farewell='';
     $('direct').hidden=true;warn('');course.drive(road);course.begin();mentor.begin();drill.begin();journal.begin();words.begin();prepareTranslation();
     link.start({agentId:remote,onState,onMessage,onCorrection,onMode,
       context:[voiceRules,handsFree(),mentor.context(),course.context(),drill.context(),words.context(course.scene().needs)].filter(Boolean).join(' ')});
@@ -451,11 +515,16 @@
       paint();
     }
   };
-  $('say').onclick=()=>{if(car.active()||solo.active())leave();else practise();};
+  $('say').onclick=()=>{
+    if(exam.active()){if(confirm('Preizkus še ni končan in se ne shrani. Ga prekinem?'))leave();}
+    else if(car.active()||solo.active())leave();else practise();
+  };
   $('alone').onclick=()=>{if(state==='off'){clips.unlock();solo.begin(paint);paint();}};
   $('drive').onclick=()=>{if(state==='off')car.begin(paint);};
-  $('replay').onclick=()=>car.active()?car.again():solo.replay();
-  $('skip').onclick=()=>car.active()?car.know():solo.skip();
+  $('replay').onclick=()=>exam.active()?exam.act():car.active()?car.again():solo.replay();
+  $('skip').onclick=()=>exam.active()?exam.pass():car.active()?car.know():solo.skip();
+  [...$('options').children].forEach((b,k)=>{b.onclick=()=>exam.choose(k);});
+  $('examStart').onclick=()=>{if(state!=='off')return;$('settings').close();leave();clips.unlock();exam.begin(paint);};
   // Tap a word in Markus's line to hear it slowly and repeat it.
   $('subtitle').onclick=e=>{
     if(state!=='on'||road||waiting||muted||drill.active()||!course.started())return;
@@ -475,7 +544,7 @@
   $('forgetStory').onclick=()=>{course.forgetStory();paint();};
   $('reset').onclick=()=>{
     if(state==='off'&&confirm('Izbrišem učni spomin o pogovorih na tej napravi?')){
-      for(const part of [mentor,course,drill,journal,words])part.reset();
+      for(const part of [mentor,course,drill,journal,words,progress])part.reset();
       summary=null;paint();
     }
   };
@@ -483,7 +552,7 @@
   $('archive').hidden=!local;
   text('captionInfo',local?'Nemški prepis dopolni lokalni prevajalnik, če je na voljo.':'Nemški prepis pride po replikah. Slovenski prevod se pokaže za znane stavke ali kadar ima brskalnik pripravljen ustrezen prevajalnik. Sicer reci »Razloži po slovensko«.');
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){hold();if(car.active())paint();}});
-  window.addEventListener('pagehide',()=>{release();solo.stop();car.stop();mentor.end();});
+  window.addEventListener('pagehide',()=>{release();solo.stop();car.stop();exam.stop();mentor.end();});
   paint();
   if(locked){
     warn('Ta naslov sam ne omogoča klica. Odpri svojo zasebno povezavo ali jo prilepi spodaj.');

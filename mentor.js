@@ -95,8 +95,8 @@ window.Mentor=(()=>{
     memory=d;
     try{localStorage.setItem(key,JSON.stringify(d));temporary=false;}catch{temporary=true;}
   }
-  function begin(){
-    if(!call)call={seen:new Set(),models:[],assisted:false,counted:false,turns:0,prompts:0,slower:false,retested:false};
+  function begin(free=false){
+    if(!call)call={free,seen:new Set(),models:[],assisted:false,counted:false,turns:0,prompts:0,slower:false,retested:false};
   }
   function end(){call=null;}
   function reset(){
@@ -151,7 +151,7 @@ window.Mentor=(()=>{
     if(!s)return;
     if(!correction)call.prompts++;
     else call.models.shift();
-    call.expected=targets.findIndex(t=>t[1].test(s))+1;
+    call.expected=call.free?0:targets.findIndex(t=>t[1].test(s))+1;
     call.models=[shape(s),...call.models].slice(0,3);
     call.assisted=/\b(?:hör (?:mal )?(?:kurz|zu)|sprich (?:mir )?(?:bitte )?nach|sag(?:e)? (?:(?:es|das|den satz|bitte|jetzt|mal) )*(?:nach|noch einmal|noch mal|nochmal)|noch ?(?:ein)?mal langsam|es heißt|wiederhol(?:e)? (?:bitte )?(?:das|den|dies|jetzt)|so sagt man|du kannst (?:auch )?sagen|richtig (?:ist|heißt es)|versuch es (?:noch einmal|noch mal)|ponovi za)\b/.test(s);
   }
@@ -197,9 +197,10 @@ window.Mentor=(()=>{
       if(difficulty&&call.simplified)return silence;
       if(difficulty)call.simplified=true;
       const d=read();
-      if(difficulty){
+      if(difficulty&&!call.free){
         d.pace=Math.max(0,d.pace-1);d.changed=d.turns;d.atLevel=d.proof;
       }
+      if(call.free)return {update:'Use easier words for the same idea. Give one short example and wait.'};
       d.slowed=difficulty?2:1;
       save(d);
       return {update:'Slow down, rephrase with one familiar clause and allow more time. Keep the same scene. Do not mention an assessment.'};
@@ -213,7 +214,7 @@ window.Mentor=(()=>{
     if(call.seen.has(key))return silence;
     call.seen.add(key);
     if(assisted||(!target&&echoed(signature))||(target&&call.models[0]===shape(s)))return silence;
-    const suspect=skills.findIndex(row=>row&&row[3].test(s));
+    const suspect=call.free?-1:skills.findIndex(row=>row&&row[3].test(s));
     const words=s.split(' ');
     const timeCueOnly=expected===3&&words.length>3&&
       !/\b(?:ich|wir|sie|liefer\w*|ware|auftrag|besuch|termin|treffen|passt|klappt|anreise|bin|kann|können|komme\w*|geht|ankunft|abfahrt|zug|lkw|bus|beginn\w*)\b/.test(s);
@@ -224,6 +225,8 @@ window.Mentor=(()=>{
     const d=read();
     if(!call.counted||!d.sessions){d.sessions++;call.counted=true;}
     d.turns++;call.turns++;
+    // Free exchanges are conversation activity, never proof of a guided skill.
+    if(call.free){save(d);return {update:'',counted:true,area:-1};}
     let update='';
     if(suspect<1){
       if(target){

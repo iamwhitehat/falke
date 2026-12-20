@@ -96,31 +96,37 @@ window.Drill=(()=>{
     const near=words.findIndex((w,k)=>fresh(k+1)&&call?.models.some(m=>w[5].test(m)))+1;
     return near||words.findIndex((_,k)=>fresh(k+1))+1||d.cursor%words.length+1;
   }
-  function begin(){
-    call={phase:'off',turn:'',i:0,word:'',sentence:'',tries:0,heard:0,next:0,since:99,
+  function begin(free=false){
+    call={free,phase:'off',turn:'',i:0,word:'',sentence:'',tries:0,heard:0,next:0,since:99,
       models:[],drilled:new Set(),used:new Set(),probe:0,asked:false,tested:false,replies:0,model:'',whole:'',gap:null,fixed:[]};
     call.next=pick();
   }
   let fixedLast=[];
   function end(){if(call)fixedLast=[...new Set(call.fixed)];call=null;}
+  function changeTopic(){
+    if(!call?.free)return;
+    Object.assign(call,{phase:'off',turn:'',model:'',gap:null,whole:'',remind:false,models:[]});
+  }
   const active=()=>!!call&&call.phase!=='off';
   function steps(word,sentence){
     return 'First say only »'+word+'« twice, clearly and slowly, with a pause in between. Then wait in silence. After my attempt say only '+
       (sentence?'»'+sentence+'«':'one short sentence with »'+word+'«')+' slowly, then wait in silence. '+
-      'After my attempt return in role to your last open question. If an attempt is unclear, say only »Noch einmal, bitte.«, once per step. '+
+      'After my attempt return to our last open question. If an attempt is unclear, say only »Noch einmal, bitte.«, once per step. '+
       'No praise and no comment on my sound. You only see a transcript.';
   }
   function context(){
     if(!call)return '';
+    if(call.free)return 'Only on »Aussprache üben«, pause the conversation. '+steps(window.Freestyle.word(),'');
     const w=words[call.next-1];
     return 'If I say »Aussprache üben«, pause the scene. '+steps(w[0],w[2]);
   }
   // chosen: one word tapped in Markus's own line. spoken: the learner asked aloud, so the plan is already known.
   function start({chosen='',spoken=false}={}){
     if(!call||active())return null;
+    if(call.free&&!chosen)chosen=window.Freestyle.word();
     const asked=clean(chosen);
     if(chosen&&!/^\p{L}{2,32}$/u.test(asked))return null;
-    const known=asked?words.findIndex(w=>clean(w[0])===asked)+1:spoken?call.next:pick();
+    const known=call.free?0:asked?words.findIndex(w=>clean(w[0])===asked)+1:spoken?call.next:pick();
     const w=words[known-1],word=w?w[0]:chosen.match(/\p{L}+/u)[0],sentence=w?w[2]:'';
     Object.assign(call,{phase:'word',turn:'model',i:known,word,sentence,tries:0,heard:0,probe:0});
     if(spoken)return {update:'',send:''};
@@ -143,7 +149,7 @@ window.Drill=(()=>{
   function stop(){
     if(!active())return null;
     finish();
-    return {update:context(),send:'Falke · Übungsstart. Ende der Ausspracheübung. Stelle in deiner Rolle nur noch einmal deine letzte offene Frage aus der Szene.'};
+    return {update:context(),send:'Falke · Übungsstart. Ende der Ausspracheübung. '+(call.free?'Zurück zum freien Gespräch. Wiederhole deine letzte offene Frage.':'Stelle in deiner Rolle nur noch einmal deine letzte offene Frage aus der Szene.')};
   }
   const again=/\bnoch ?(?:ein)?mal\b|\bwiederhol/;
   // True while the line belongs to the drill and must not reach the scene or the learning record.
@@ -253,6 +259,7 @@ window.Drill=(()=>{
   function remind(){
     if(!active()||!call.remind)return '';
     call.remind=false;
+    if(call.free)return 'After my attempt, pick up our last idea in the free conversation. No praise or sound assessment.';
     return 'After my next attempt speak in role at once, starting with your open question from the scene. No „Sehr gut“, no „Genau“, no remark about my attempt or about the exercise.';
   }
   const wants=/^(?:(?:markus|bitte|können wir|lass uns|ich möchte|jetzt) )*(?:(?:die )?aussprache(?: bitte)?(?: üben| trainieren)?|(?:vadi|vadiva|vadimo) izgovor(?:javo)?|izgovor|izgovorjava)(?: bitte)?$/;
@@ -299,7 +306,7 @@ window.Drill=(()=>{
       c.used.add(w);save(d);
     }
     if(c.probe&&c.asked)c.probe=0;
-    if(c.probe||c.tested||c.replies<3)return '';
+    if(c.free||c.probe||c.tested||c.replies<3)return '';
     const i=words.findIndex((w,k)=>d['due'+(k+1)]&&d['due'+(k+1)]<=day&&!c.used.has(k+1)&&!c.drilled.has(k+1)&&(!road||w[8])&&
       !(c.since<6&&c.fixed.some(f=>w[5].test(clean(f)))))+1;
     if(!i)return '';
@@ -353,5 +360,5 @@ window.Drill=(()=>{
   const lines=()=>words.flatMap(w=>[[w[2],w[3]],[w[0],w[1]]]);
   // The learner's turn inside a drill. The caller keeps Markus quiet for longer.
   const waiting=()=>active()&&call.turn==='attempt';
-  return {begin,end,reset,active,waiting,context,start,stop,agent,remind,user,repeated,gaps,modelIn,keep,notice,view,profile,round,grade,lines,words,plain,distance};
+  return {begin,end,reset,active,waiting,context,start,stop,agent,remind,user,repeated,gaps,modelIn,keep,notice,changeTopic,view,profile,round,grade,lines,words,plain,distance};
 })();

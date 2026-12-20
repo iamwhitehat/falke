@@ -220,8 +220,13 @@ window.Course=(()=>{
     }
     d[name]=value;save(d);
   }
-  function begin(){
+  function begin(freeOpening=''){
     end();
+    // Both modes need the greeting timer, but only guided calls enter the story.
+    if(freeOpening){
+      call={free:true,task:['Prosti pogovor',freeOpening,''],started:false,mode:'connecting',pending:false};
+      return;
+    }
     const d=read(),open=unfinished(d),review=!open&&window.Mentor?.reviewTask?.()||null,next=open?d.topic-1:select(d);
     call={index:review?-1:next,queued:review?next:-1,task:review||plan(d),next:review?opening(d,next):null,review:!!review,
       resumed:open,started:false,committed:false,mode:'connecting',pending:false,replies:0,twisted:open};
@@ -246,6 +251,7 @@ window.Course=(()=>{
   function task(){return call?.task??plan(read());}
   // What the screen shows before and during a scene.
   function scene(){
+    if(call?.free)return {who:'Markus',role:'',kind:0,task:'Prosti pogovor',needs:[]};
     const d=read(),open=!call&&unfinished(d),i=call?call.index:open?d.topic-1:select(d);
     const later=i<0?call.queued:i,words=needs[later]||[];
     if(call?call.review&&i<0:!open&&window.Mentor?.reviewTask?.())return {who:'Kratka ponovitev',role:'',task:task()[0].replace(/^Ponovitev · /,'')+'.',kind:0,needs:words};
@@ -283,6 +289,7 @@ window.Course=(()=>{
       'Private facts, keep them stable: '+facts(d,i,6)].filter(Boolean).join(' ');
   }
   function context(){
+    if(call?.free)return '';
     const d=read(),i=call?(call.index<0?call.queued:call.index):unfinished(d)?d.topic-1:select(d);
     return ['Falke practice for a Slovenian speaker. Goal: '+goals[d.goal]+'.',
       d.background?'Learner-confirmed experience: '+backgrounds[d.background]+'.':'Do not infer personal data from a role.',
@@ -300,7 +307,7 @@ window.Course=(()=>{
     c.timer=setTimeout(()=>{
       if(call!==c||c.started||c.mode!=='listening')return;
       c.started=true;
-      window.MarkusLink?.send('Falke · Übungsstart. Beginne direkt in der Rolle, ohne dich als Markus vorzustellen. Sage nur diesen Satz und warte dann: '+task()[1]);
+      window.MarkusLink?.send('Falke · Übungsstart. '+(c.free?'Freies Gespräch. Stelle nur diese Frage und warte: ':'Beginne direkt in der Rolle, ohne dich als Markus vorzustellen. Sage nur diesen Satz und warte dann: ')+task()[1]);
     },delay);
   }
   function mode(name){
@@ -359,6 +366,7 @@ window.Course=(()=>{
       call.pending=true;cue(call,1800);return '';
     }
     call.started=true;clearTimeout(call.timer);
+    if(call.free)return '';
     if(job.test(text)&&!user)return '';
     const d=read();
     if(!user&&call.queued>=0&&near(text,call.next[1])){

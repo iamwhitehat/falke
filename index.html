@@ -10,11 +10,13 @@
   <meta name="agent" content="">
   <title>Markus · Falke</title>
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="studio.css?v=8">
+  <link rel="stylesheet" href="studio.css?v=9">
   <script defer src="eleven.js"></script>
-  <script defer src="course.js?v=7"></script>
-  <script defer src="mentor.js?v=7"></script>
-  <script defer src="drill.js?v=8"></script>
+  <script defer src="topics.js?v=1"></script>
+  <script defer src="freestyle.js?v=1"></script>
+  <script defer src="course.js?v=8"></script>
+  <script defer src="mentor.js?v=8"></script>
+  <script defer src="drill.js?v=9"></script>
   <script defer src="lexicon.js?v=2"></script>
   <script defer src="tasks.js?v=1"></script>
   <script defer src="grammar.js?v=1"></script>
@@ -28,7 +30,7 @@
   <script defer src="link.js?v=6"></script>
   <script defer src="lessons.js"></script>
   <script defer src="sphere.js?v=4"></script>
-  <script defer src="studio.js?v=10"></script>
+  <script defer src="studio.js?v=11"></script>
 </head>
 <body>
   <main>
@@ -42,6 +44,10 @@
         <div class="halo"></div><canvas id="sphere" width="1" height="1"></canvas>
       </div>
       <div class="copy">
+        <div id="stylePicker" role="group" aria-label="Način pogovora" hidden>
+          <button id="guided" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h6a3 3 0 0 1 2 2 3 3 0 0 1 2-2h6v13h-6a3 3 0 0 0-2 2 3 3 0 0 0-2-2H4zM12 7v13"/></svg>Vaje</button>
+          <button id="free" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Prosti pogovor</button>
+        </div>
         <div id="status" role="status">Pripravljen na pogovor</div>
         <div id="mission"></div>
         <div id="subtitle" aria-live="polite"></div>
@@ -110,16 +116,16 @@
     <p id="explain" class="note"></p>
     <p class="note">Štejejo odgovori brez vzora v prepisu. To je pomoč pri izbiri vaj. Naglasa ali jezikovne stopnje ne ocenjuje.</p>
     <details id="memory"><summary>Kaj si Markus zapomni</summary>
-      <p>Za pogovor prejme tvoj izbrani cilj, področje, tempo in kratek učni načrt. Podatki iz igre vlog ne spreminjajo osebnih nastavitev.</p>
+      <p>Pri vajah Markus prejme tvoj cilj, področje, tempo in učni načrt. Prosti pogovor uporablja tvoj tempo in svoje teme. Shranjeni prizor počaka, dokler se ne vrneš k vajam.</p>
       <p id="story"></p>
       <button id="forgetStory" hidden>Začni novo situacijo</button>
-      <label>S kom želiš vaditi<select id="partner">
+      <label>S kom želiš vaditi · Vaje<select id="partner">
         <option>Samodejno, vsi po vrsti</option><option>Herr Berger, kupec</option><option>Franz, sodelavec</option><option>Michael, dobavitelj</option><option>Herr Gruber, zahtevna stranka</option><option>Andreas, podjetnik</option><option>Herr Wagner, vodja podjetja</option>
       </select></label>
-      <label>Moje izkušnje<select id="background">
+      <label>Moje izkušnje · Vaje<select id="background">
         <option>Ne želim navesti</option><option>Elektroinštalacije</option><option>IT</option><option>Elektroinštalacije in IT</option><option>Proizvodnja</option><option>Prodaja</option>
       </select></label>
-      <label>Moj cilj<select id="goal">
+      <label>Moj cilj · Vaje<select id="goal">
         <option>Vsakdan in posel v Gradcu</option><option>Delo na terenu</option><option>Prodaja avstrijskim kupcem</option><option>Vsakdan v Gradcu</option>
       </select></label>
       <label>Hitrost govora<select id="rate">
@@ -127,6 +133,10 @@
       </select></label>
       <p id="storageInfo" role="status"></p>
       <button id="reset">Izbriši učni spomin</button>
+    </details>
+    <details><summary>Prosti pogovor</summary>
+      <p>Markus naključno izbere temo. Povej svojo razlago, vprašaj »Warum?« ali pogovor obrni po svoje. Reci »Neues Thema« za drugo temo, »Geh tiefer« za globljo razlago ali »Frag mich ab« za vprašanje o tem, kar sta pravkar obravnavala.</p>
+      <p>V tem brskalniku ostaneta tudi izbrani način in vrstni red tem. Odgovori in jezikovni popravki se štejejo v napredek. Splošnega znanja ne ocenjujeva. Markus se lahko pri dejstvih zmoti.</p>
     </details>
     <details><summary>Glasovni ukazi</summary>
       <p>»Langsamer« upočasni govor, »Schneller« ga vrne. »Noch einmal« zahteva ponovitev. »Aussprache üben« začne vajo izgovora, »Genug« jo konča. »Auswertung« zahteva kratek pregled. Samostojni »Stopp« ob prepoznavi zaključi klic.</p>

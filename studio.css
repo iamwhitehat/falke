@@ -29,6 +29,18 @@ h1{font-size:clamp(2rem,4.7vh,3rem);line-height:1.07;font-weight:570;letter-spac
 .place i{display:block;width:17px;height:11px;border-radius:2px;background:linear-gradient(to bottom,#ed5453 33%,#fdfaf7 33% 66%,#ed5453 66%)}
 .copy{display:grid;justify-items:center;max-width:760px;margin-top:3px;width:100%;text-wrap:balance;overflow-wrap:anywhere}
 #status{color:var(--mint);font-size:1rem;font-weight:550;letter-spacing:.1px}
+#stylePicker{display:flex;padding:3px;border-radius:28px;background:#01101287;border:1px solid var(--line);max-width:100%}
+#stylePicker button{min-height:42px;padding:0 16px;gap:7px;border-radius:22px;font-size:.94rem;color:var(--muted)}
+#stylePicker svg{width:18px;height:18px}
+#stylePicker [aria-pressed=true]{color:var(--mint);background:#78ecc31c;box-shadow:inset 0 0 0 1px #94f9da38}
+#stylePicker:not([hidden])+#status[data-quiet=true]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stylePicker:not([hidden])+#status[data-quiet=false]{margin-top:5px}
+[data-state=off]:has(#stylePicker:not([hidden])){--extra:30px}
+[data-state=off][data-free=true]:has(#stylePicker:not([hidden])),[data-state=off]:has(#stylePicker:not([hidden])+#status[data-quiet=false]){--extra:60px}
+[data-state=off]:has(#stylePicker:not([hidden])) .portrait{width:clamp(76px,min(95vw,100svh - var(--idle) - var(--extra)),570px)}
+[data-view=summary]:has(#stylePicker:not([hidden])) .portrait{width:clamp(68px,min(95vw,100svh - var(--after) - var(--extra)),570px)}
+[data-state=on][data-free=true] .portrait{width:clamp(72px,min(86vw,40svh,100svh - var(--call) - 46px),450px)}
+[data-free=true] #mission{color:var(--mint)}
 #subtitle{margin-top:clamp(9px,1.8vh,19px);font-size:clamp(1.42rem,3.8vh,2.1rem);font-weight:550;line-height:1.22;letter-spacing:-.72px;max-height:21vh;overflow:auto;padding:2px}
 #subtext,#reply,#message,#direct{color:var(--muted);max-width:620px;font-size:1.05rem;margin-top:8px;line-height:1.45;max-height:15vh;overflow:auto}
 #reply{font-size:1rem;color:#c6e7dc;max-height:11vh}
@@ -131,9 +143,13 @@ th,td{text-align:right;padding:6px 4px;border-bottom:1px solid #234445;font-weig
 @media(max-height:805px) and (min-width:561px){:root{--call:482px}}
 @media(max-width:400px){#role{display:none}#swap,#alone,#drive{padding:0 9px}}
 @media(max-width:350px){#due{display:none}}
+@media(max-height:600px){[data-state=off] #result{margin-top:7px;gap:4px;font-size:.92rem}[data-state=off] #subtext{margin-top:4px}[data-state=off] .choices{margin-top:0}}
+@media(max-height:670px){#stylePicker button{min-height:36px;font-size:.9rem}#stylePicker{padding:2px}[data-state=off][data-free=true] #mission{margin:0}[data-state=off] #subtitle{margin-top:5px}}
 [data-options=true] .portrait{width:clamp(64px,min(60vw,26svh,100svh - 600px),300px)!important}
 @media(max-height:635px){[data-options=true] .portrait{width:48px!important}#options button{min-height:42px;padding:5px 8px;font-size:.88rem}[data-options=true] h1{font-size:1.5rem}:is([data-state=on],[data-state=solo]) #privacy{display:none}[data-drill=true] .portrait{width:84px}[data-drill=true] #subtext,[data-drill=true] #reply{font-size:.92rem;line-height:1.35;margin-top:5px}}
 @media(max-height:520px) and (orientation:landscape){
+ #stylePicker button{min-height:30px;font-size:.86rem}
+ body[data-state=off]:has(#stylePicker) main .portrait,body[data-state=on][data-free=true] main .portrait{width:min(62vh,33vw)}
  main{display:grid;grid-template-columns:37% 63%;grid-template-rows:auto 1fr auto;gap:4px 0;padding:8px 20px}
  header{grid-column:1/3}.room{display:contents}.portrait,:is([data-state=on],[data-state=solo]) .portrait,[data-view=summary] .portrait{grid-column:1;grid-row:2/4;width:min(62vh,33vw);margin:0 auto}
  .identity{grid-column:2;grid-row:2;align-self:start;gap:10px}

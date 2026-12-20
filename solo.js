@@ -96,6 +96,8 @@ window.Solo=(()=>{
     stop();
     const items=mix();
     run={items,at:0,phase:'',state:items.length?'say':'done',tries:0,result:null,tested:0,first:0,learned:0,onChange,turn:0};
+    // Fetch the recordings while the first sentence is being read, so that the voice does not lag behind.
+    if(window.Clips)for(const n of new Set(items.filter(it=>it.sl).map(it=>window.Clips.lesson(it.i))))window.Clips.load(n).catch(()=>{});
     if(items.length)open();
   }
   function stop(){
